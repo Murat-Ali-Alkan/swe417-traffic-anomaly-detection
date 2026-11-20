@@ -1,0 +1,25 @@
+# =============================================================================
+# SWE 417 - Project-9: Python Bağımlılıkları (Faz 0 - dip-project ortamı)
+# =============================================================================
+# ÖNEMLİ (PyTorch + CUDA Kurulum Notu):
+# RTX 3050 Ti (4 GB VRAM) GPU hızlandırması için requirements.txt kurulumundan
+# ÖNCE PyTorch ve Torchvision'ı CUDA destekli indeks üzerinden kurun:
+#
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+#   (veya sisteminizdeki CUDA sürümüne göre cu121 / cu126)
+#
+# Ardından diğer paketleri kurun:
+#   pip install -r requirements.txt
+# =============================================================================
+
+ultralytics>=8.4.0
+lap
+supervision
+opencv-python
+numpy
+scipy
+scikit-learn
+pandas
+matplotlib
+pyyaml
+yt-dlp

@@ -1,0 +1,56 @@
+# =============================================================================
+# SWE 417 - Project-9 (.gitignore)
+# Büyük videolar, indirilen model ağırlıkları, çıktı dosyaları ve geçici dosyalar
+# =============================================================================
+
+# Python önbellekleri ve derleme artıkları
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Sanal ortamlar
+.venv/
+venv/
+env/
+
+# Jupyter Notebook geçici dosyaları
+.ipynb_checkpoints/
+
+# IDE ve işletim sistemi dosyaları
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Model ağırlıkları (kod çalıştığında otomatik indirilir)
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.weights
+
+# Video dosyaları (GitHub 100 MB sınırını aşar; ekip içinde Drive ile paylaşılır)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wmv
+*.flv
+*.webm
+
+# Veri ve çıktı klasörleri (.gitkeep yer tutucuları hariç)
+data/dev/*
+!data/dev/.gitkeep
+data/test_25/*
+!data/test_25/.gitkeep
+outputs/*
+!outputs/.gitkeep
+runs/
+

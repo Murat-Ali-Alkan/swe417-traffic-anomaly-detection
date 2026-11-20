@@ -1,0 +1,23 @@
+# SWE 417 - Project-9: Varsayılan Konfigürasyon (Faz 0)
+# Referans: Proje/My-docs/tools-and-reasons.md & Proje/My-docs/roadmap.md
+
+detector:
+  model: "yolo26s.pt"
+  imgsz: 640
+  conf: 0.20
+  iou: 0.70
+  half: true      # yalnızca CUDA'da kullanılır; CPU/MPS'de otomatik False olur
+  device: "auto"  # "auto": cuda -> mps -> cpu; istenirse elle "cuda" veya "cpu" yazılabilir
+
+classes:
+  # MS COCO motorlu araç sınıfları: car=2, motorcycle=3, bus=5, truck=7
+  vehicle_ids: [2, 3, 5, 7]
+  # Opsiyonel VRU (Vulnerable Road Users) sınıfları: person=0, bicycle=1
+  optional_vru_ids: [0, 1]
+
+tracker:
+  # Faz 2'de kıyaslamalı olarak test edilecek tracker adayları:
+  # - "bytetrack.yaml"  (Varsayılan aday - yoğun örtüşme / çarpışma anında düşük güvenli kutuları kurtarma)
+  # - "tracktrack.yaml" (Alternatif aday - çoklu ipucu maliyeti ile düşük ID-switch ve kararlı uzun izler)
+  # - "botsort.yaml"    (Yedek aday - kamera titreşimi telafisi / GMC desteği)
+  candidate: "bytetrack.yaml"
