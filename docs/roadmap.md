@@ -12,7 +12,7 @@
 | Faz | Başlık | İlgili Katman (`tools-and-reasons.md`) | Durum |
 |---|---|---|---|
 | **Faz 0** | `dip-project` Conda Ortamı & Proje İskeleti | Ortam & Altyapı | `[x]` Tamamlandı |
-| **Faz 1** | Geliştirme Mini-Seti (Dev Set) & Veri Hijyeni | Katman 0 | `[ ]` Başlanmadı |
+| **Faz 1** | Veri Toplama (Dev + Mühürlü Test Seti) & Veri Hijyeni | Katman 0 | `[ ]` Devam Ediyor |
 | **Faz 2** | Dedektör (`YOLO26`) & Tracker Kıyaslamalı Seçimi | Katman 1 & Katman 2 | `[ ]` Başlanmadı |
 | **Faz 3** | Yörünge Temizleme & Ölçek-Normalize Kinematik | Katman 3 | `[ ]` Başlanmadı |
 | **Faz 4** | Hibrit ROI & Akış Yönü Haritası | Katman 4 | `[ ]` Başlanmadı |
@@ -53,21 +53,87 @@ Bilgisayardaki farklı projelerin Python, PyTorch ve CUDA sürümleri birbirini 
 
 ---
 
-## Faz 1 — Geliştirme Mini-Seti (Dev Set) & Veri Hijyeni (Katman 0)
+## Faz 1 — Veri Toplama (Dev + Mühürlü Test Seti) & Veri Hijyeni (Katman 0)
 
 ### Neden Bu Fazı Yapıyoruz?
-İki kritik sebebi vardır:
-1. **Test setini kirletmemek (Data Leakage önlemi):** Proje kuralı, 25 test videosunun *yalnızca test için* kullanılmasını ister. Eşik ve algoritma ayarlarını bu 25 videoya bakarak yaparsak sistem gerçek genelleme yerine o videoları ezberlemiş olur. Bu yüzden geliştirme, tracker kıyaslaması ve eşik ayarı için **4–6 kliplik ayrı bir Dev Set** kullanır, 25 test videosunu Faz 7'ye kadar mühürlü tutarız.
-2. **CCTV donmuş kare tuzağını önlemek:** Gerçek güvenlik kameraları kodlama hataları nedeniyle sıkça 1–2 kare boyunca aynı görüntüyü tekrarlar. Bu tekrarlı kareler temizlenmezse, hızla ilerleyen bir araç iki aynı kare arasında 0 piksel hareket etmiş görünür ve sistem her donmada *"tüm araçlar aniden sert fren yaptı!"* şeklinde sahte alarm üretir (`ACCIDENT` makalesi bulgusu).
+Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test setini (`data/test_25/` — 25 orijinal video) **tek seferde** toplayıp doğrulayarak ilerleriz. Bunun 4 kritik sebebi vardır:
+1. **Zaman tasarrufu:** Video araştırması tek seferde yapılıp `dev` / `test_25` ayrımı baştan kilitlenir; aynı araştırma iki kez tekrarlanmaz.
+2. **Erken kalite güvencesi:** `src/preprocess.py` doğrulayıcısı ile tüm test videolarının **≥ 512×512 çözünürlük**, **≥ 15 sn süre** ve **donmuş kare** kontrolü ilk fazdan garantiye alınır (son günde bozuk/kısa video krizi yaşanmaz).
+3. **Faz 7 yükünü hafifletme:** Videolar toplanırken olay türü ve yaklaşık saniyesi erken `ground_truth.csv` tablosuna işlenir; böylece Faz 7'de sıfırdan video toplama ve baştan etiketleme yapılmaz.
+4. **CCTV donmuş kare tuzağını önlemek:** Gerçek güvenlik kameraları kodlama hataları nedeniyle sıkça 1–2 kare boyunca aynı görüntüyü tekrarlar. Bu tekrarlı kareler temizlenmezse, hızla ilerleyen bir araç iki aynı kare arasında 0 piksel hareket etmiş görünür ve sistem her donmada *"tüm araçlar aniden sert fren yaptı!"* şeklinde sahte alarm üretir (`ACCIDENT` makalesi bulgusu).
+
+> **Altın Kural (Data Leakage Önlemi — Değişmez):**  
+> `data/test_25/` videoları Faz 1'de toplanıp yalnızca teknik doğrulamadan (çözünürlük, süre, donmuş kare) geçirildikten sonra **mühürlenir**. Tüm geliştirme, tracker seçimi (Faz 2) ve eşik/kural ayarı (Faz 3–6) **yalnızca `data/dev/` üzerinde** yapılır.
 
 ### Yapılacaklar
-- [ ] Geliştirme için **4–6 farklı kavşak klibi** seçip `Proje/Codes/data/dev/` altına yerleştirme (mümkünse: normal yoğun trafik, çarpışma, near-miss, ters yön / ani fren, gece veya uzak kamera açısı).
-- [ ] *(Paralel hazırlık)* 25 orijinal test videosunu `Proje/Codes/data/test_25/` altında toplamaya başlama (en az 512×512, ≥ 15 sn; geliştirme boyunca **dokunulmaz**).
-- [ ] Video okuyucu + metadata doğrulama modülü (çözünürlük, süre, FPS kontrolü).
-- [ ] **Donmuş/tekrarlı kare filtresi (`cv2.absdiff`)** ve atlanan kareleri hesaba katan gerçek zaman adımı ($\Delta t$) mekanizması.
+- [x] Geliştirme için **6 sabit CCTV kavşak klibi** seçildi ve `Proje/Codes/download_dev_videos.py` ile `Proje/Codes/data/dev/` altına indirilebilir hale getirildi (`dev_01_normal` – `dev_06_dark`).
+- [x] **25 orijinal test videosu** (`data/dev/` ile **0 ortak ID**) belirlendi ve `Proje/Codes/download_test25_videos.py` ile `Proje/Codes/data/test_25/` altına indirilebilir hale getirildi (`test_21_normal` ve `test_22_normal` otomatik `*0:00-0:17` kırpmalı; `<512p` inen 3 kaynak otomatik Lanczos `576p` normalizasyonlu).
+- [ ] Video okuyucu + metadata doğrulama modülü (`src/preprocess.py` + `configs/default.yaml`: çözünürlük ≥ 512×512, süre ≥ 15 sn, FPS, kare sayısı) ve klasör bazlı toplu denetim komutu (`python -m src.preprocess --dir data/dev` ve `--dir data/test_25`).
+- [ ] **Donmuş/tekrarlı kare filtresi (`cv2.absdiff`)** ve atlanan kareleri hesaba katan gerçek zaman adımı `(frame_idx, timestamp_sec, dt, frame)` mekanizması.
+- [ ] İndirilen tüm `data/dev/` (6 video) ve `data/test_25/` (25 video) dosyalarının `src/preprocess.py` denetiminden geçirilmesi, erken `data/test_25/ground_truth.csv` dosyasının hazırlanması ve `data/test_25/` klasörünün Faz 7'ye kadar **mühürlenmesi**.
+
+### Video Seçim Kuralları (4 Kırmızı Çizgi — Olası Yedekleme/Değişimler İçin)
+1. **Sabit CCTV kamerası:** Araç içi kamera (**dashcam**) veya elde çekilmiş hareketli/sallanan video **olmamalı**.
+2. **Kesintisiz tek kamera açısı:** Haber montajı, slow-motion tekrar (*replay*), ekran bölme veya görüntüyü kapatan büyük yazılar **olmamalı** (kesintisiz ≥ 15 sn sabit açı; ideal aralık 15–45 sn).
+3. **Ders teknik alt sınırları:** Çözünürlük **≥ 512×512** (tercihen 720p / 1080p) ve süre **≥ 15 saniye**.
+4. **Sıfır çakışma:** Tüm test videoları birbirinden **farklı orijinal videolar** olmalı ve `data/dev/` ile hiçbir ortak klip bulunmamalı.
+
+### Kesinleşmiş Video Dağılım Planı (25 Test + 6 Dev)
+
+> **Doğrulama:** 25 test videosu ile 6 dev videosu arasında **sıfır örtüşme (0 ortak ID)** vardır ve 25 test videosunun tamamı birbirinden farklı orijinal kayıtlardır (`≥ 25` ders şartını karşılar).
+
+| Kategori | `data/test_25/` (25 Video) | `data/dev/` (6 Video) | Değerlendirmedeki Rolü |
+|---|---:|---:|---|
+| **Çarpışma (`collision`)** | **10** (`test_01` – `test_10`) | **1** (`dev_02_collision.mp4`) | Çarpışma tespiti (Recall / $\mathcal{T}, \mathcal{S}$) |
+| **Kıl Payı Atlatma (`near_miss`)** | **4** (`test_11` – `test_14`) | **1** (`dev_03_nearmiss.mp4`) | Fiziksel temas olmadan tehlikeli yaklaşma ayrımı |
+| **Ani Yavaşlama (`sudden_decel`)** | **4** (`test_15` – `test_18`) | **1** (`dev_05_decel.mp4`) | Çarpışmasız / ani sert fren tespiti |
+| **Normal Kavşak Trafiği (`normal`)** | **4** (`test_19` – `test_22`) | **1** (`dev_01_normal.mp4`) | Yanlış alarm oranı (**FAR**) ölçümü |
+| **Ters Yön (`wrong_way`)** | **3** (`test_23` – `test_25`) | **1** (`dev_04_wrongway.mp4`) | Şerit/akış yönü ihlali tespiti |
+| **Gece / Zorlu Açı (`dark_stress`)** | *(yukarıdaki 25 videonun içinde gece/farklı açılar dahil)* | **1** (`dev_06_dark.mp4`) | Dedektör/tracker stres testi |
+| **TOPLAM** | **25** | **6** | *(0 ortak ID)* |
+
+### Kesinleşmiş 25 Test Videosu Listesi (`Proje/Codes/data/test_25/`)
+
+| # | Dosya Adı | Kategori | Kaynak Linki | Not |
+|---:|---|---|---|---|
+| 1 | `test_01_collision.mp4` | `collision` | https://www.youtube.com/watch?v=jbV7Wqewr6I | — |
+| 2 | `test_02_collision.mp4` | `collision` | https://www.youtube.com/watch?v=AZnTbfEl6kc | Gece |
+| 3 | `test_03_collision.mp4` | `collision` | https://www.youtube.com/watch?v=R41ZDs9YUBQ | — |
+| 4 | `test_04_collision.mp4` | `collision` | https://www.youtube.com/watch?v=o11NqqF5_yc | — |
+| 5 | `test_05_collision.mp4` | `collision` | https://www.youtube.com/watch?v=pLtgToWhgX0 | — |
+| 6 | `test_06_collision.mp4` | `collision` | https://www.youtube.com/watch?v=qDio9AYOH7I | Gece MOBESE |
+| 7 | `test_07_collision.mp4` | `collision` | https://www.youtube.com/watch?v=iIFMqjbmpBE | — |
+| 8 | `test_08_collision.mp4` | `collision` | https://www.youtube.com/watch?v=F_a10LdsGXU | MOBESE (480p → 576p Lanczos) |
+| 9 | `test_09_collision.mp4` | `collision` | https://www.youtube.com/watch?v=hbjg2Caqm3U | — |
+| 10 | `test_10_collision.mp4` | `collision` | https://www.youtube.com/watch?v=tCGJlcT81EI | KGYS MOBESE |
+| 11 | `test_11_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=wS-9fpw406U | — |
+| 12 | `test_12_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=_-vcyti4-44 | — |
+| 13 | `test_13_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=H5k5mwo8uf8 | 480p → 576p Lanczos |
+| 14 | `test_14_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=gSMKleL-2KQ | — |
+| 15 | `test_15_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=y7BAle_aSdY | MOBESE (14.4 sn) |
+| 16 | `test_16_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=GWJQwP95CcA | KGYS MOBESE |
+| 17 | `test_17_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=ZDmUXC3S880 | KGYS MOBESE |
+| 18 | `test_18_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=_ys2bis_FBo | KGYS MOBESE |
+| 19 | `test_19_normal.mp4` | `normal` | https://www.youtube.com/watch?v=z8EwY3Slsws | — |
+| 20 | `test_20_normal.mp4` | `normal` | https://www.youtube.com/watch?v=Gr0HpDM8Ki8 | — |
+| 21 | `test_21_normal.mp4` | `normal` | https://www.youtube.com/watch?v=KBsqQez-O4w | Otomatik kırpma (`*0:00-0:17`) |
+| 22 | `test_22_normal.mp4` | `normal` | https://www.youtube.com/watch?v=QuUxHIVUoaY | Otomatik kırpma (`*0:00-0:17`) |
+| 23 | `test_23_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=Hl348UJhMxc | — |
+| 24 | `test_24_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=YEeze1m4yts | 480p → 576p Lanczos |
+| 25 | `test_25_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=_TGqBc-HCp0 | — |
+
+### Erken Etiketleme Şablonu (`data/test_25/ground_truth.csv`)
+Faz 7'de baştan etiketleme yapmamak için her test videosu mühürlenmeden önce şu 5 sütunlu şablona kaydedilir:
+
+```csv
+video_name,event_type,start_sec,end_sec,notes
+test_01_collision.mp4,collision,12.0,15.5,arkadan carpma gunduz
+test_11_nearmiss.mp4,near_miss,8.5,11.0,motosiklet kil payi
+test_19_normal.mp4,normal,,,normal kavsak trafigi
+```
 
 ### Bitti Kriteri
-Her video için metadata raporu çıkarılabiliyor; donmuş/tekrarlı kareler tespit edilip atlanarak tutarlı `(frame, timestamp_sec, dt)` akışı sağlanıyor.
+`data/dev/` (6 video) ve `data/test_25/` (25 video) klasörlerinin tamamı `src/preprocess.py` denetiminden geçirilip raporlandı; donmuş/tekrarlı kareler filtrelenip tutarlı `(frame_idx, timestamp_sec, dt, frame)` akışı sağlanıyor ve `data/test_25/` (+ `ground_truth.csv`) Faz 7'ye kadar mühürlendi.
 
 ---
 
@@ -180,11 +246,10 @@ Dev kliplerdeki normal trafikte yanlış alarm minimumda; ters yön ve ani fren 
 ## Faz 7 — 25 Test Videosu Değerlendirme, Görselleştirme & Raporlama (Katman 6)
 
 ### Neden Bu Fazı Yapıyoruz?
-Bir sistemin gerçekten işe yaradığını geliştirme sırasında gördüğü 2–3 videoyla değil, **hiç görmediği 25 orijinal test videosu** üzerinde ölçerek kanıtlayabiliriz. Bu faz hem ders şartını (≥ 25 test-only video, ≥ 512×512, ≥ 15 sn) eksiksiz yerine getirir, hem de trafik anomalisi gibi dengesiz verilerde yanıltıcı olmayan metriklerle (**Precision, Recall, F1, PR-AUC, FAR, Gaussian $\mathcal{T}/\mathcal{S}$, FPS**) performansı dürüstçe raporlayıp sunum için görsel demo videoları ve hata analizi çıkarmamızı sağlar.
+Bir sistemin gerçekten işe yaradığını geliştirme sırasında gördüğü 6 videoyla değil, **hiç görmediği 25 orijinal test videosu** üzerinde ölçerek kanıtlayabiliriz. Test seti (`data/test_25/`) ve `ground_truth.csv` Faz 1'de toplanıp doğrulandığı ve mühürlendiği için bu fazda sıfırdan video toplama veya baştan etiketleme yapılmaz; doğrudan mühürlü set üzerinde tek seferlik değerlendirme yapılır. Böylece hem ders şartı (≥ 25 test-only video, ≥ 512×512, ≥ 15 sn) eksiksiz yerine getirilir, hem de trafik anomalisi gibi dengesiz verilerde yanıltıcı olmayan metriklerle (**Precision, Recall, F1, PR-AUC, FAR, Gaussian $\mathcal{T}/\mathcal{S}$, FPS**) performansı dürüstçe raporlayıp sunum için görsel demo videoları ve hata analizi çıkarırız.
 
 ### Yapılacaklar
-- [ ] 25+ orijinal test videosunun (4 anomali + normal trafik dengeli) çözünürlük/süre doğrulaması ve `ground_truth.csv` etiket tablosunun (olay türü + zaman aralığı) hazırlanması.
-- [ ] Mühürlü `Proje/Codes/data/test_25/` üzerinde **tek seferlik** toplu çalıştırma (`device: "auto"` — local GPU/CPU veya toplu hız için Google Colab T4/A100).
+- [ ] Mühürlü `Proje/Codes/data/test_25/` (25 video) ve hazır `ground_truth.csv` üzerinde **tek seferlik** toplu çalıştırma (`device: "auto"` — local GPU/CPU veya toplu hız için Google Colab T4/A100).
 - [ ] Metrik ve grafik üretimi (`scikit-learn`, `Matplotlib`, `Pandas`): sınıf bazlı & genel Precision, Recall, F1, PR-AUC, FAR, FPS, Gaussian $\mathcal{T}$ / $\mathcal{S}$.
 - [ ] Demo çıktı videoları (`supervision` + OpenCV uyarı bandı + olay anı lokal flow görselleştirmesi) ve False Positive / False Negative hata analizi.
 

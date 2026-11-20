@@ -27,13 +27,15 @@ Codes/
 ├── src/
 │   └── __init__.py           # Yalnızca final projede kullanılacak doğrulanmış modüller
 ├── data/
-│   ├── dev/                  # Geliştirme ve ayar için 4–6 kliplik küçük set
-│   └── test_25/              # Yalnızca final test için ayrılan 25+ orijinal video
+│   ├── dev/                  # Geliştirme ve ayar için 6 kliplik küçük set
+│   └── test_25/              # Yalnızca Faz 7 final testi için mühürlü 25 orijinal video
 ├── outputs/                  # İşlenmiş videolar, olay JSON/CSV logları ve grafikler
 ├── colab-notebooks/          # Tool/model/tracker deneme ve kıyaslama notebook'ları (push öncesi Clear All Outputs!)
 ├── .gitignore                # GitHub'a yüklenmeyecek büyük/geçici dosya kuralları
 ├── requirements.txt          # Projenin Python kütüphane listesi
 ├── smoke_test.py             # Ortam ve donanım (GPU/CPU) doğrulama scripti
+├── download_dev_videos.py    # 6 geliştirme videosunu (data/dev/) otomatik indirir ve doğrular
+├── download_test25_videos.py # 25 mühürlü test videosunu (data/test_25/) otomatik indirir ve doğrular
 └── README.md                 # Bu dosya (proje giriş ve yapı rehberi)
 ```
 
@@ -75,7 +77,7 @@ Bir uygulamada veya oyundaki **Ayarlar** ekranı neyse, `.yaml` dosyası da kod 
 ### 4) `.gitignore` — GitHub'a "Bunları Yükleme" Listesi
 - GitHub kod saklamak içindir; yüzlerce MB'lık video dosyaları (`.mp4`, `.avi`), otomatik indirilen yapay zeka ağırlık dosyaları (`.pt`, `.onnx`), üretim çıktıları (`outputs/`), Python önbellekleri (`__pycache__/`) ve kişisel editör ayarları (`.vscode/`) GitHub'a atılmamalıdır (GitHub 100 MB üstü dosyaları zaten reddeder).
 - `.gitignore` dosyası bu tür büyük veya geçici dosyaları otomatik olarak gizler; böylece `git add .` yapıldığında repoya yalnızca temiz kodlar ve dokümanlar gider.
-- Videolar ekip içinde Drive/bulut üzerinden paylaşılır ve herkes kendi bilgisayarında `data/dev/` veya `data/test_25/` içine koyar; `.pt` modelleri ise kod ilk çalıştığında otomatik indirilir.
+- Videolar repoya atılmaz; herkes kendi bilgisayarında `download_dev_videos.py` ve `download_test25_videos.py` scriptleriyle aynı seti tek komutla otomatik indirir, `.pt` modelleri ise kod ilk çalıştığında otomatik indirilir.
 
 ---
 
@@ -103,6 +105,13 @@ Bir uygulamada veya oyundaki **Ayarlar** ekranı neyse, `.yaml` dosyası da kod 
 
 ---
 
+### 9) `download_dev_videos.py` & `download_test25_videos.py` — Otomatik Video İndirme
+- **`download_dev_videos.py`:** Geliştirme ve eşik/tracker ayarları için kesinleşmiş **6 CCTV videosunu** `data/dev/` klasörüne indirir ve OpenCV ile doğrular.
+- **`download_test25_videos.py`:** Final değerlendirmesi için kesinleşmiş **25 orijinal CCTV test videosunu** `data/test_25/` klasörüne indirir (`test_21`/`test_22` otomatik kırpma ve `<512p` gelen 3 video için otomatik Lanczos `576p` normalizasyonu dahil).
+- **Önemli (Data Leakage Kuralı):** `data/test_25/` klasörü yalnızca Faz 7 final testinde kullanılır; geliştirme ve ayar boyunca **yalnızca `data/dev/`** kullanılır.
+
+---
+
 ## Ekip Arkadaşları İçin Hızlı Kurulum
 
 ### Adım 1 — İzole Conda Ortamını Oluştur (Herkes İçin Ortak)
@@ -125,6 +134,9 @@ conda activate dip-project
 # ÖNCE CUDA destekli PyTorch'u kur (sürücüne göre cu126 / cu124)
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 
+# Video kırpma ve çözünürlük normalizasyonu için ffmpeg'i kur
+conda install -c conda-forge ffmpeg -y
+
 # Ardından projenin geri kalan kütüphanelerini kur
 pip install -r requirements.txt
 ```
@@ -132,8 +144,9 @@ pip install -r requirements.txt
 #### Seçenek B: NVIDIA GPU Olmayan Bilgisayarlar (Sadece CPU veya Mac)
 GPU olmadan da projenin tamamı çalışır (sadece `YOLO26` video işleme süresi biraz daha uzun olur: 15 sn'lik klip CPU'da ortalama ~30–90 sn sürer).
 ```powershell
-# Standart PyTorch (~200 MB) + proje kütüphanelerini kur
+# Standart PyTorch (~200 MB), ffmpeg ve proje kütüphanelerini kur
 pip install torch torchvision
+conda install -c conda-forge ffmpeg -y
 pip install -r requirements.txt
 ```
 > **CPU İpucu:** Geliştirme sırasında daha hızlı deneme yapmak istersen `configs/default.yaml` içinde geçici olarak `model: "yolo26n.pt"` seçebilirsin. 25 videoluk toplu final testi ise GPU'lu makinede veya ücretsiz Google Colab T4 üzerinde çalıştırılabilir.
@@ -148,3 +161,13 @@ python smoke_test.py
 python smoke_test.py --device cpu
 ```
 Çıktının sonunda **`FAZ 0 SMOKE TEST BASARILI`** görüyorsan ortamın geliştirme için hazırdır.
+
+### Adım 4 — Geliştirme ve Mühürlü Test Videolarını İndir
+
+```powershell
+# 6 geliştirme videosunu data/dev/ altına indirir ve doğrular
+python download_dev_videos.py
+
+# 25 mühürlü test videosunu data/test_25/ altına indirir ve doğrular (Faz 7'ye kadar dokunulmaz!)
+python download_test25_videos.py
+```
