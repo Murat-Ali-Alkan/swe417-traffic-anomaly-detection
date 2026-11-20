@@ -38,6 +38,7 @@ desktop.ini
 
 # Video dosyaları (GitHub 100 MB sınırını aşar; ekip içinde Drive ile paylaşılır)
 *.mp4
+*.m4a
 *.avi
 *.mov
 *.mkv
