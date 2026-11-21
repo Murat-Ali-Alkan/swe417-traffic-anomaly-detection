@@ -51,6 +51,7 @@ data/dev/*
 !data/dev/.gitkeep
 data/test_25/*
 !data/test_25/.gitkeep
+!data/test_25/ground_truth.csv
 outputs/*
 !outputs/.gitkeep
 runs/

@@ -13,6 +13,8 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
 - **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
 - **[docs/test_25_ground_truth.md](docs/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
+- **[docs/katman0-preprocess.md](docs/katman0-preprocess.md)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri, literatür atıfları (`ACCIDENT`) ve donmuş kare filtresi mimarisi.
+- **[docs/katman0-preprocess-report.md](docs/katman0-preprocess-report.md)** — Yalnızca `data/dev/` üzerindeki `duplicate_diff_thresh` kalibrasyonu (`0.5 → 0.02`) ve `iter_clean_frames` doğrulama raporu.
 
 ---
 
@@ -21,16 +23,19 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 ```text
 Codes/
 ├── docs/
-│   ├── tools-and-reasons.md   # Araç seçimi, makale analizi ve mimari gerekçeler
-│   ├── roadmap.md             # Faz 0–7 arası adım adım uygulama yol haritası
-│   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
+│   ├── tools-and-reasons.md        # Araç seçimi, makale analizi ve mimari gerekçeler
+│   ├── roadmap.md                  # Faz 0–7 arası adım adım uygulama yol haritası
+│   ├── test_25_ground_truth.md     # 25 test videosu olay etiketleri ve zaman aralıkları
+│   ├── katman0-preprocess.md       # Katman 0 tasarım gerekçeleri ve literatür atıfları
+│   └── katman0-preprocess-report.md # data/dev/ eşik kalibrasyonu ve doğrulama raporu
 ├── configs/
-│   └── default.yaml          # Projenin merkezi ayarlar dosyası
+│   └── default.yaml                # Projenin merkezi ayarlar dosyası (detector, tracker, preprocess)
 ├── src/
-│   └── __init__.py           # Yalnızca final projede kullanılacak doğrulanmış modüller
+│   ├── __init__.py                 # Yalnızca final projede kullanılacak doğrulanmış modüller
+│   └── preprocess.py               # Katman 0: video hijyen denetçisi ve donmuş kare filtresi
 ├── data/
-│   ├── dev/                  # Geliştirme ve ayar için 6 kliplik küçük set
-│   └── test_25/              # Yalnızca Faz 7 final testi için mühürlü 25 orijinal video
+│   ├── dev/                        # Geliştirme ve ayar için 6 kliplik küçük set
+│   └── test_25/                    # Yalnızca Faz 7 final testi için mühürlü 25 orijinal video + ground_truth.csv
 ├── outputs/                  # İşlenmiş videolar, olay JSON/CSV logları ve grafikler
 ├── colab-notebooks/          # Tool/model/tracker deneme ve kıyaslama notebook'ları (push öncesi Clear All Outputs!)
 ├── .gitignore                # GitHub'a yüklenmeyecek büyük/geçici dosya kuralları
@@ -48,7 +53,8 @@ Codes/
 ### 1) `docs/` — Projenin Beyni (Kararlar & Yol Haritası)
 - **[tools-and-reasons.md](docs/tools-and-reasons.md):** Hangi aracı neden seçtiğimizi, neleri neden elediğimizi (ör. `YOLO26` + iki katmanlı sınıf tasarımı, tracker adayları, lokal Optical Flow) belgeler.
 - **[roadmap.md](docs/roadmap.md):** Projeyi hangi sırayla, neden o fazları yaparak ilerlettiğimizi ve her fazın "bitti" kriterini tutar.
-- **[test_25_ground_truth.md](docs/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve değerlendirme için düz (`ground_truth.csv` adayı) olay çizelgesini tutar.
+- **[test_25_ground_truth.md](docs/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve `data/test_25/ground_truth.csv` kaynağı olan düz olay çizelgesini tutar.
+- **[katman0-preprocess.md](docs/katman0-preprocess.md) & [katman0-preprocess-report.md](docs/katman0-preprocess-report.md):** Katman 0 donmuş kare filtresinin literatür gerekçelerini (`ACCIDENT`) ve `data/dev/` üzerindeki `duplicate_diff_thresh: 0.02` kalibrasyon sonuçlarını belgeler.
 
 ---
 
@@ -66,6 +72,7 @@ Bir uygulamada veya oyundaki **Ayarlar** ekranı neyse, `.yaml` dosyası da kod 
   - `vehicle_ids: [2, 3, 5, 7]` → Modelin tanıdığı 80 nesne içinden sadece araçların numarası (`2=araba`, `3=motosiklet`, `5=otobüs`, `7=kamyon`).
   - `optional_vru_ids: [0, 1]` → İleride eklenirse yaya (`0`) ve bisiklet (`1`) sınıf numaraları.
   - `tracker.candidate` → Araçları kareler boyunca takip edecek algoritma dosyası (`bytetrack.yaml`, `tracktrack.yaml` veya `botsort.yaml`).
+  - `preprocess` → Katman 0 video hijyen şartları (`min_width/min_height: 512`, `min_duration_sec: 15.0`) ve `data/dev/` üzerinde kalibre edilen donmuş kare filtresi ayarları (`duplicate_diff_thresh: 0.02`, `diff_resize_width: 320`).
 
 ---
 
