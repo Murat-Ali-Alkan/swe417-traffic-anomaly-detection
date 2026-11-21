@@ -6,9 +6,9 @@ videoların hakları ilgili içerik sahiplerine aittir.
 
 Bu betik kesinleşmiş 25 orijinal sabit CCTV test videosunu YouTube üzerinden
 yalnızca görüntü (.mp4, en fazla 1080p; ffmpeg varsa webm/av1 → mp4 destekli)
-olarak Proje/Codes/data/test_25/ klasörüne indirir (test_21_normal ve
-test_22_normal için başlangıç kesiti otomatik kırpılır) ve OpenCV ile
-çözünürlük (>= 512x512) + süre (>= 15 sn) kontrollerini raporlar.
+olarak Proje/Codes/data/test_25/ klasörüne indirir (test_05, test_21, test_22,
+test_23, test_24 ve test_25 için temiz başlangıç kesiti otomatik kırpılır) ve
+OpenCV ile çözünürlük (>= 512x512) + süre (>= 15 sn) kontrollerini raporlar.
 
 ÖNEMLİ (Data Leakage Kuralı):
     Bu klasördeki videolar geliştirme ve eşik ayarı için KULLANILMAZ; yalnızca
@@ -36,7 +36,7 @@ import cv2
 
 
 TEST_VIDEOS: list[dict[str, str | None]] = [
-    # --- Collision (10) ---
+    # --- Collision & Multi-Label Collision (1–10) ---
     {
         "filename": "test_01_collision.mp4",
         "category": "collision",
@@ -56,8 +56,8 @@ TEST_VIDEOS: list[dict[str, str | None]] = [
         "section": None,
     },
     {
-        "filename": "test_04_collision.mp4",
-        "category": "collision",
+        "filename": "test_04_collision_sudden_decel.mp4",
+        "category": "collision+sudden_decel",
         "url": "https://www.youtube.com/watch?v=o11NqqF5_yc",
         "section": None,
     },
@@ -65,7 +65,8 @@ TEST_VIDEOS: list[dict[str, str | None]] = [
         "filename": "test_05_collision.mp4",
         "category": "collision",
         "url": "https://www.youtube.com/watch?v=pLtgToWhgX0",
-        "section": None,
+        # Olay 0:03-0:13; sonraki farklı kamera açılarını atmak için >=15 sn emniyet paylı kesit
+        "section": "*0:00-0:16",
     },
     {
         "filename": "test_06_collision.mp4",
@@ -74,14 +75,14 @@ TEST_VIDEOS: list[dict[str, str | None]] = [
         "section": None,
     },
     {
-        "filename": "test_07_collision.mp4",
-        "category": "collision",
+        "filename": "test_07_sudden_decel_collision.mp4",
+        "category": "sudden_decel+collision",
         "url": "https://www.youtube.com/watch?v=iIFMqjbmpBE",
         "section": None,
     },
     {
-        "filename": "test_08_collision.mp4",
-        "category": "collision",
+        "filename": "test_08_wrong_way_collision.mp4",
+        "category": "wrong_way+collision",
         "url": "https://www.youtube.com/watch?v=F_a10LdsGXU",
         "section": None,
     },
@@ -97,57 +98,57 @@ TEST_VIDEOS: list[dict[str, str | None]] = [
         "url": "https://www.youtube.com/watch?v=tCGJlcT81EI",
         "section": None,
     },
-    # --- Near-Miss (4) ---
+    # --- Near-Miss (11–14) ---
     {
-        "filename": "test_11_nearmiss.mp4",
+        "filename": "test_11_near_miss.mp4",
         "category": "near_miss",
         "url": "https://www.youtube.com/watch?v=wS-9fpw406U",
         "section": None,
     },
     {
-        "filename": "test_12_nearmiss.mp4",
+        "filename": "test_12_near_miss.mp4",
         "category": "near_miss",
         "url": "https://www.youtube.com/watch?v=_-vcyti4-44",
         "section": None,
     },
     {
-        "filename": "test_13_nearmiss.mp4",
+        "filename": "test_13_near_miss.mp4",
         "category": "near_miss",
         "url": "https://www.youtube.com/watch?v=H5k5mwo8uf8",
         "section": None,
     },
     {
-        "filename": "test_14_nearmiss.mp4",
+        "filename": "test_14_near_miss.mp4",
         "category": "near_miss",
         "url": "https://www.youtube.com/watch?v=gSMKleL-2KQ",
         "section": None,
     },
-    # --- Sudden Deceleration (4) ---
+    # --- Collision & Sudden Deceleration + Collision (15–18) ---
     {
-        "filename": "test_15_decel.mp4",
-        "category": "sudden_decel",
+        "filename": "test_15_collision.mp4",
+        "category": "collision",
         "url": "https://www.youtube.com/watch?v=y7BAle_aSdY",
         "section": None,
     },
     {
-        "filename": "test_16_decel.mp4",
-        "category": "sudden_decel",
+        "filename": "test_16_sudden_decel_collision.mp4",
+        "category": "sudden_decel+collision",
         "url": "https://www.youtube.com/watch?v=GWJQwP95CcA",
         "section": None,
     },
     {
-        "filename": "test_17_decel.mp4",
-        "category": "sudden_decel",
+        "filename": "test_17_sudden_decel_collision.mp4",
+        "category": "sudden_decel+collision",
         "url": "https://www.youtube.com/watch?v=ZDmUXC3S880",
         "section": None,
     },
     {
-        "filename": "test_18_decel.mp4",
-        "category": "sudden_decel",
+        "filename": "test_18_sudden_decel_collision.mp4",
+        "category": "sudden_decel+collision",
         "url": "https://www.youtube.com/watch?v=_ys2bis_FBo",
         "section": None,
     },
-    # --- Normal Traffic (4) ---
+    # --- Normal Traffic (19–22) ---
     {
         "filename": "test_19_normal.mp4",
         "category": "normal",
@@ -174,24 +175,27 @@ TEST_VIDEOS: list[dict[str, str | None]] = [
         # Keyframe kesim yuvarlamasında 14.9 sn'ye düşmemesi için +2 sn emniyet payı
         "section": "*0:00-0:17",
     },
-    # --- Wrong-Way Driving (3) ---
+    # --- Wrong-Way Driving (23–25) ---
     {
-        "filename": "test_23_wrongway.mp4",
+        "filename": "test_23_wrong_way.mp4",
         "category": "wrong_way",
         "url": "https://www.youtube.com/watch?v=Hl348UJhMxc",
-        "section": None,
+        # Olay 0:00-0:04; 0:28-0:45 belirsiz kısmını atmak için temiz 20 sn kesit
+        "section": "*0:00-0:20",
     },
     {
-        "filename": "test_24_wrongway.mp4",
+        "filename": "test_24_wrong_way.mp4",
         "category": "wrong_way",
         "url": "https://www.youtube.com/watch?v=YEeze1m4yts",
-        "section": None,
+        # Olay 0:08-0:16; sonraki farklı açıları atmak için >=15 sn emniyet paylı kesit
+        "section": "*0:00-0:17",
     },
     {
-        "filename": "test_25_wrongway.mp4",
+        "filename": "test_25_wrong_way.mp4",
         "category": "wrong_way",
         "url": "https://www.youtube.com/watch?v=_TGqBc-HCp0",
-        "section": None,
+        # Olay 0:03-0:18; 0:18 sonrası alakasız videoyu atmak için temiz kesit
+        "section": "*0:00-0:18",
     },
 ]
 
@@ -448,7 +452,7 @@ def main() -> int:
             passed_count += 1
 
         print(
-            f"  [{tag:<5}] {filename:<24} | "
+            f"  [{tag:<5}] {filename:<36} | "
             f"{info['width']}x{info['height']} @ {info['fps']:.1f} fps | "
             f"{info['duration']:.1f} sn ({info['frames']} kare) | "
             f"{info['size_mb']:.2f} MB"

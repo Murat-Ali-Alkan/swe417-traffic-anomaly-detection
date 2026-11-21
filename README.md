@@ -12,6 +12,7 @@
 Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
 - **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
+- **[docs/test_25_ground_truth.md](docs/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
 
 ---
 
@@ -20,8 +21,9 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 ```text
 Codes/
 ├── docs/
-│   ├── tools-and-reasons.md  # Araç seçimi, makale analizi ve mimari gerekçeler
-│   └── roadmap.md            # Faz 0–7 arası adım adım uygulama yol haritası
+│   ├── tools-and-reasons.md   # Araç seçimi, makale analizi ve mimari gerekçeler
+│   ├── roadmap.md             # Faz 0–7 arası adım adım uygulama yol haritası
+│   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
 ├── configs/
 │   └── default.yaml          # Projenin merkezi ayarlar dosyası
 ├── src/
@@ -46,6 +48,7 @@ Codes/
 ### 1) `docs/` — Projenin Beyni (Kararlar & Yol Haritası)
 - **[tools-and-reasons.md](docs/tools-and-reasons.md):** Hangi aracı neden seçtiğimizi, neleri neden elediğimizi (ör. `YOLO26` + iki katmanlı sınıf tasarımı, tracker adayları, lokal Optical Flow) belgeler.
 - **[roadmap.md](docs/roadmap.md):** Projeyi hangi sırayla, neden o fazları yaparak ilerlettiğimizi ve her fazın "bitti" kriterini tutar.
+- **[test_25_ground_truth.md](docs/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve değerlendirme için düz (`ground_truth.csv` adayı) olay çizelgesini tutar.
 
 ---
 
@@ -107,7 +110,7 @@ Bir uygulamada veya oyundaki **Ayarlar** ekranı neyse, `.yaml` dosyası da kod 
 
 ### 9) `download_dev_videos.py` & `download_test25_videos.py` — Otomatik Video İndirme
 - **`download_dev_videos.py`:** Geliştirme ve eşik/tracker ayarları için kesinleşmiş **6 CCTV videosunu** `data/dev/` klasörüne indirir ve OpenCV ile doğrular.
-- **`download_test25_videos.py`:** Final değerlendirmesi için kesinleşmiş **25 orijinal CCTV test videosunu** `data/test_25/` klasörüne indirir (`test_21`/`test_22` otomatik kırpma ve `<512p` gelen 3 video için otomatik Lanczos `576p` normalizasyonu dahil).
+- **`download_test25_videos.py`:** Final değerlendirmesi için kesinleşmiş **25 orijinal CCTV test videosunu** `data/test_25/` klasörüne indirir (`test_05`, `test_21`, `test_22`, `test_23`, `test_24`, `test_25` otomatik başlangıç kesiti kırpmalı ve `<512p` gelen 3 video için otomatik Lanczos `576p` normalizasyonu dahil).
 - **Önemli (Data Leakage Kuralı):** `data/test_25/` klasörü yalnızca Faz 7 final testinde kullanılır; geliştirme ve ayar boyunca **yalnızca `data/dev/`** kullanılır.
 
 ---

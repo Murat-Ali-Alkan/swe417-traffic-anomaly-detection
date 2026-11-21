@@ -34,7 +34,7 @@ Bilgisayardaki farklı projelerin Python, PyTorch ve CUDA sürümleri birbirini 
 - [x] Proje klasör iskeletinin `Proje/Codes/` altında oluşturulması (`src/`, `configs/default.yaml`, `docs/`, `colab-notebooks/`, `data/dev/`, `data/test_25/`, `outputs/`, `requirements.txt`, `.gitignore`, `README.md`):
   ```text
   Proje/Codes/
-  ├── docs/             # Proje dokümanları (tools-and-reasons.md, roadmap.md)
+  ├── docs/             # Proje dokümanları (tools-and-reasons.md, roadmap.md, test_25_ground_truth.md)
   ├── colab-notebooks/  # Tool/model/tracker deneme notebook'ları (push öncesi Clear All Outputs!)
   ├── src/              # Yalnızca final projede kullanılacak modüller (preprocess, detect_track, kinematics, roi, anomalies, eval)
   ├── configs/          # Parametre, tracker ve ROI JSON/YAML dosyaları (default.yaml)
@@ -67,7 +67,7 @@ Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test seti
 
 ### Yapılacaklar
 - [x] Geliştirme için **6 sabit CCTV kavşak klibi** seçildi ve `Proje/Codes/download_dev_videos.py` ile `Proje/Codes/data/dev/` altına indirilebilir hale getirildi (`dev_01_normal` – `dev_06_dark`).
-- [x] **25 orijinal test videosu** (`data/dev/` ile **0 ortak ID**) belirlendi ve `Proje/Codes/download_test25_videos.py` ile `Proje/Codes/data/test_25/` altına indirilebilir hale getirildi (`test_21_normal` ve `test_22_normal` otomatik `*0:00-0:17` kırpmalı; `<512p` inen 3 kaynak otomatik Lanczos `576p` normalizasyonlu).
+- [x] **25 orijinal test videosu** (`data/dev/` ile **0 ortak ID**) belirlendi, manuel olarak incelenip gerçek olay etiketlerine göre adlandırıldı ([test_25_ground_truth.md](test_25_ground_truth.md)) ve `Proje/Codes/download_test25_videos.py` ile `Proje/Codes/data/test_25/` altına indirilebilir hale getirildi (`test_05`, `test_21`, `test_22`, `test_23`, `test_24`, `test_25` otomatik başlangıç kesiti kırpmalı; `<512p` inen 3 kaynak otomatik Lanczos `576p` normalizasyonlu).
 - [ ] Video okuyucu + metadata doğrulama modülü (`src/preprocess.py` + `configs/default.yaml`: çözünürlük ≥ 512×512, süre ≥ 15 sn, FPS, kare sayısı) ve klasör bazlı toplu denetim komutu (`python -m src.preprocess --dir data/dev` ve `--dir data/test_25`).
 - [ ] **Donmuş/tekrarlı kare filtresi (`cv2.absdiff`)** ve atlanan kareleri hesaba katan gerçek zaman adımı `(frame_idx, timestamp_sec, dt, frame)` mekanizması.
 - [ ] İndirilen tüm `data/dev/` (6 video) ve `data/test_25/` (25 video) dosyalarının `src/preprocess.py` denetiminden geçirilmesi, erken `data/test_25/ground_truth.csv` dosyasının hazırlanması ve `data/test_25/` klasörünün Faz 7'ye kadar **mühürlenmesi**.
@@ -82,54 +82,59 @@ Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test seti
 
 > **Doğrulama:** 25 test videosu ile 6 dev videosu arasında **sıfır örtüşme (0 ortak ID)** vardır ve 25 test videosunun tamamı birbirinden farklı orijinal kayıtlardır (`≥ 25` ders şartını karşılar).
 
-| Kategori | `data/test_25/` (25 Video) | `data/dev/` (6 Video) | Değerlendirmedeki Rolü |
+| Kategori / Etiket Kombinasyonu | `data/test_25/` (25 Video) | `data/dev/` (6 Video) | Değerlendirmedeki Rolü |
 |---|---:|---:|---|
-| **Çarpışma (`collision`)** | **10** (`test_01` – `test_10`) | **1** (`dev_02_collision.mp4`) | Çarpışma tespiti (Recall / $\mathcal{T}, \mathcal{S}$) |
-| **Kıl Payı Atlatma (`near_miss`)** | **4** (`test_11` – `test_14`) | **1** (`dev_03_nearmiss.mp4`) | Fiziksel temas olmadan tehlikeli yaklaşma ayrımı |
-| **Ani Yavaşlama (`sudden_decel`)** | **4** (`test_15` – `test_18`) | **1** (`dev_05_decel.mp4`) | Çarpışmasız / ani sert fren tespiti |
-| **Normal Kavşak Trafiği (`normal`)** | **4** (`test_19` – `test_22`) | **1** (`dev_01_normal.mp4`) | Yanlış alarm oranı (**FAR**) ölçümü |
-| **Ters Yön (`wrong_way`)** | **3** (`test_23` – `test_25`) | **1** (`dev_04_wrongway.mp4`) | Şerit/akış yönü ihlali tespiti |
+| **Çarpışma (`collision` — tekil)** | **8** (`test_01–03`, `05–06`, `09–10`, `15`) | **1** (`dev_02_collision.mp4`) | Çarpışma tespiti (Recall / $\mathcal{T}, \mathcal{S}$) |
+| **Ani Yavaşlama + Çarpışma (`sudden_decel + collision`)** | **5** (`test_04`, `07`, `16–18`) | **1** (`dev_05_decel.mp4`) | Çarpışma öncesi ani sert fren + çarpışma ayrımı |
+| **Ters Yön + Çarpışma (`wrong_way + collision`)** | **1** (`test_08`) | — | Çoklu anomali (ters yön kaynaklı çarpışma) |
+| **Kıl Payı Atlatma (`near_miss`)** | **4** (`test_11–14`) | **1** (`dev_03_nearmiss.mp4`) | Fiziksel temas olmadan tehlikeli yaklaşma ayrımı |
+| **Normal Kavşak Trafiği (`normal`)** | **4** (`test_19–22`) | **1** (`dev_01_normal.mp4`) | Yanlış alarm oranı (**FAR**) ölçümü |
+| **Ters Yön (`wrong_way` — tekil)** | **3** (`test_23–25`) | **1** (`dev_04_wrongway.mp4`) | Şerit/akış yönü ihlali tespiti |
 | **Gece / Zorlu Açı (`dark_stress`)** | *(yukarıdaki 25 videonun içinde gece/farklı açılar dahil)* | **1** (`dev_06_dark.mp4`) | Dedektör/tracker stres testi |
-| **TOPLAM** | **25** | **6** | *(0 ortak ID)* |
+| **TOPLAM** | **25** *(14 collision, 5 sudden_decel, 4 near_miss, 4 wrong_way, 4 normal kapsama)* | **6** | *(0 ortak ID)* |
 
 ### Kesinleşmiş 25 Test Videosu Listesi (`Proje/Codes/data/test_25/`)
 
+> Detaylı olay saniyeleri, olay bazlı düz çizelge ve teknik ölçüm tablosu için bkz. [test_25_ground_truth.md](test_25_ground_truth.md).
+
 | # | Dosya Adı | Kategori | Kaynak Linki | Not |
 |---:|---|---|---|---|
-| 1 | `test_01_collision.mp4` | `collision` | https://www.youtube.com/watch?v=jbV7Wqewr6I | — |
-| 2 | `test_02_collision.mp4` | `collision` | https://www.youtube.com/watch?v=AZnTbfEl6kc | Gece |
-| 3 | `test_03_collision.mp4` | `collision` | https://www.youtube.com/watch?v=R41ZDs9YUBQ | — |
-| 4 | `test_04_collision.mp4` | `collision` | https://www.youtube.com/watch?v=o11NqqF5_yc | — |
-| 5 | `test_05_collision.mp4` | `collision` | https://www.youtube.com/watch?v=pLtgToWhgX0 | — |
-| 6 | `test_06_collision.mp4` | `collision` | https://www.youtube.com/watch?v=qDio9AYOH7I | Gece MOBESE |
-| 7 | `test_07_collision.mp4` | `collision` | https://www.youtube.com/watch?v=iIFMqjbmpBE | — |
-| 8 | `test_08_collision.mp4` | `collision` | https://www.youtube.com/watch?v=F_a10LdsGXU | MOBESE (480p → 576p Lanczos) |
-| 9 | `test_09_collision.mp4` | `collision` | https://www.youtube.com/watch?v=hbjg2Caqm3U | — |
-| 10 | `test_10_collision.mp4` | `collision` | https://www.youtube.com/watch?v=tCGJlcT81EI | KGYS MOBESE |
-| 11 | `test_11_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=wS-9fpw406U | — |
-| 12 | `test_12_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=_-vcyti4-44 | — |
-| 13 | `test_13_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=H5k5mwo8uf8 | 480p → 576p Lanczos |
-| 14 | `test_14_nearmiss.mp4` | `near_miss` | https://www.youtube.com/watch?v=gSMKleL-2KQ | — |
-| 15 | `test_15_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=y7BAle_aSdY | MOBESE (14.4 sn) |
-| 16 | `test_16_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=GWJQwP95CcA | KGYS MOBESE |
-| 17 | `test_17_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=ZDmUXC3S880 | KGYS MOBESE |
-| 18 | `test_18_decel.mp4` | `sudden_decel` | https://www.youtube.com/watch?v=_ys2bis_FBo | KGYS MOBESE |
-| 19 | `test_19_normal.mp4` | `normal` | https://www.youtube.com/watch?v=z8EwY3Slsws | — |
+| 1 | `test_01_collision.mp4` | `collision` | https://www.youtube.com/watch?v=jbV7Wqewr6I | Olay: `0:07` |
+| 2 | `test_02_collision.mp4` | `collision` | https://www.youtube.com/watch?v=AZnTbfEl6kc | Gece (`0:06–0:09`) |
+| 3 | `test_03_collision.mp4` | `collision` | https://www.youtube.com/watch?v=R41ZDs9YUBQ | Olay: `0:10–0:12` |
+| 4 | `test_04_collision_sudden_decel.mp4` | `collision+sudden_decel` | https://www.youtube.com/watch?v=o11NqqF5_yc | UK soldan trafik (`0:13–0:15–0:18`) |
+| 5 | `test_05_collision.mp4` | `collision` | https://www.youtube.com/watch?v=pLtgToWhgX0 | Otomatik kırpma (`*0:00-0:16`) |
+| 6 | `test_06_collision.mp4` | `collision` | https://www.youtube.com/watch?v=qDio9AYOH7I | Gece MOBESE, ikili çarpışma (`0:11`, `0:13–0:15`) |
+| 7 | `test_07_sudden_decel_collision.mp4` | `sudden_decel+collision` | https://www.youtube.com/watch?v=iIFMqjbmpBE | Multiple collision (`0:06–0:07` / `0:07–0:12`) |
+| 8 | `test_08_wrong_way_collision.mp4` | `wrong_way+collision` | https://www.youtube.com/watch?v=F_a10LdsGXU | MOBESE (480p → 576p Lanczos; `0:00–0:04` / `0:04–0:10`) |
+| 9 | `test_09_collision.mp4` | `collision` | https://www.youtube.com/watch?v=hbjg2Caqm3U | Multiple collision (`0:03–0:11`) |
+| 10 | `test_10_collision.mp4` | `collision` | https://www.youtube.com/watch?v=tCGJlcT81EI | KGYS MOBESE (`0:14–0:16`) |
+| 11 | `test_11_near_miss.mp4` | `near_miss` | https://www.youtube.com/watch?v=wS-9fpw406U | Olay: `0:11–0:13` |
+| 12 | `test_12_near_miss.mp4` | `near_miss` | https://www.youtube.com/watch?v=_-vcyti4-44 | Olay: `0:16–0:18` |
+| 13 | `test_13_near_miss.mp4` | `near_miss` | https://www.youtube.com/watch?v=H5k5mwo8uf8 | Looped; 480p → 576p Lanczos (`0:04–0:07`) |
+| 14 | `test_14_near_miss.mp4` | `near_miss` | https://www.youtube.com/watch?v=gSMKleL-2KQ | Olay: `0:13–0:14` |
+| 15 | `test_15_collision.mp4` | `collision` | https://www.youtube.com/watch?v=y7BAle_aSdY | MOBESE (`14.4 sn`; `0:04–0:07`) |
+| 16 | `test_16_sudden_decel_collision.mp4` | `sudden_decel+collision` | https://www.youtube.com/watch?v=GWJQwP95CcA | KGYS MOBESE (`0:03–0:08` / `0:12–0:14`) |
+| 17 | `test_17_sudden_decel_collision.mp4` | `sudden_decel+collision` | https://www.youtube.com/watch?v=ZDmUXC3S880 | KGYS MOBESE (`0:03–0:05` / `0:05–0:09`) |
+| 18 | `test_18_sudden_decel_collision.mp4` | `sudden_decel+collision` | https://www.youtube.com/watch?v=_ys2bis_FBo | KGYS MOBESE (`0:02–0:05` / `0:05–0:09`) |
+| 19 | `test_19_normal.mp4` | `normal` | https://www.youtube.com/watch?v=z8EwY3Slsws | Hard-negative normal (yakın geçişler) |
 | 20 | `test_20_normal.mp4` | `normal` | https://www.youtube.com/watch?v=Gr0HpDM8Ki8 | — |
-| 21 | `test_21_normal.mp4` | `normal` | https://www.youtube.com/watch?v=KBsqQez-O4w | Otomatik kırpma (`*0:00-0:17`) |
+| 21 | `test_21_normal.mp4` | `normal` | https://www.youtube.com/watch?v=KBsqQez-O4w | Otomatik kırpma (`*0:00-0:17`); yavaş hareketli kamera |
 | 22 | `test_22_normal.mp4` | `normal` | https://www.youtube.com/watch?v=QuUxHIVUoaY | Otomatik kırpma (`*0:00-0:17`) |
-| 23 | `test_23_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=Hl348UJhMxc | — |
-| 24 | `test_24_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=YEeze1m4yts | 480p → 576p Lanczos |
-| 25 | `test_25_wrongway.mp4` | `wrong_way` | https://www.youtube.com/watch?v=_TGqBc-HCp0 | — |
+| 23 | `test_23_wrong_way.mp4` | `wrong_way` | https://www.youtube.com/watch?v=Hl348UJhMxc | Otomatik kırpma (`*0:00-0:20`); `0:00–0:04` |
+| 24 | `test_24_wrong_way.mp4` | `wrong_way` | https://www.youtube.com/watch?v=YEeze1m4yts | Otomatik kırpma (`*0:00-0:17`); 480p → 576p Lanczos; gece |
+| 25 | `test_25_wrong_way.mp4` | `wrong_way` | https://www.youtube.com/watch?v=_TGqBc-HCp0 | Otomatik kırpma (`*0:00-0:18`); `0:03–0:18` |
 
 ### Erken Etiketleme Şablonu (`data/test_25/ground_truth.csv`)
-Faz 7'de baştan etiketleme yapmamak için her test videosu mühürlenmeden önce şu 5 sütunlu şablona kaydedilir:
+Faz 7'de baştan etiketleme yapmamak için [test_25_ground_truth.md](test_25_ground_truth.md) içindeki kesinleşmiş 32 olay satırı şu 5 sütunlu şablona kaydedilir (çoklu olay içeren videolar birden fazla satır içerir):
 
 ```csv
 video_name,event_type,start_sec,end_sec,notes
-test_01_collision.mp4,collision,12.0,15.5,arkadan carpma gunduz
-test_11_nearmiss.mp4,near_miss,8.5,11.0,motosiklet kil payi
-test_19_normal.mp4,normal,,,normal kavsak trafigi
+test_01_collision.mp4,collision,7.0,7.0,carpma ani
+test_07_sudden_decel_collision.mp4,sudden_decel,6.0,7.0,ani yavaslama
+test_07_sudden_decel_collision.mp4,collision,7.0,12.0,multiple collision
+test_11_near_miss.mp4,near_miss,11.0,13.0,near_miss
+test_19_normal.mp4,normal,,,normal trafik
 ```
 
 ### Bitti Kriteri
