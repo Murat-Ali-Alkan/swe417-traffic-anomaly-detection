@@ -1,6 +1,6 @@
 # SWE 417 — Project-9: Faz 2 — Dedektör (`YOLO26`) & Tracker Kıyaslama Protokolü ve Tasarım Dokümanı
 
-> **İlgili Modüller:** Deneyler (`Proje/Codes/colab-notebooks/`), Merkezi Ayarlar (`Proje/Codes/configs/default.yaml`) ve Final Modül (`Proje/Codes/src/detect_track.py`)  
+> **İlgili Modüller:** Deneyler (`Proje/Codes/experiments/`), Merkezi Ayarlar (`Proje/Codes/configs/default.yaml`) ve Final Modül (`Proje/Codes/src/detect_track.py`)  
 > **Mimari Konumu:** Katman 1 (Nesne Tespiti) & Katman 2 (Çoklu Nesne Takibi) — Katman 0 (`src/preprocess.py`) çıktısını temiz araç yörüngelerine dönüştüren temel motor  
 > **Sınıf Kapsamı:** Yalnızca motorlu araçlar (`vehicle_ids: [2, 3, 5, 7]` → `car`, `motorcycle`, `bus`, `truck`)  
 > **Donanım & Çalışma Politikası:** `device: "auto"` (`cuda → mps → cpu`; CUDA'da FP16); lokal referans donanım **RTX 3050 Ti (4 GB VRAM)**  
@@ -53,7 +53,7 @@ Sabit CCTV sahnelerinde özellikle uzak, karanlık veya kısmen örtülü karele
 
 ## 3. İki Aşamalı Kıyaslama Protokolü (Yalnızca `data/dev/` — 6 Video)
 
-Klasör hijyeni kuralı gereği tüm deneysel kıyaslama kodları **`Proje/Codes/colab-notebooks/`** altında yürütülür; `Proje/Codes/src/` içine yalnızca kazanan ikili kilitlendikten sonra final `src/detect_track.py` yazılır.
+Klasör hijyeni kuralı gereği tüm lokal `.py` deneysel kıyaslama kodları **`Proje/Codes/experiments/`** altında yürütülür (`colab-notebooks/` yalnızca `.ipynb` defterleri içindir); `Proje/Codes/src/` içine yalnızca kazanan ikili kilitlendikten sonra final `src/detect_track.py` yazılır.
 
 ### 3.1. Aşama 2A — Dedektör Kıyaslaması (`YOLO26s` vs `YOLO26m` & `imgsz` / `NMS`)
 - **Sabit tutulan ayarlar:** `tracker="bytetrack.yaml"`, `conf=0.20`, `iou=0.70`, `classes=[2, 3, 5, 7]`, `device="auto"`, `half=True` (CUDA), Katman 0 `iter_clean_frames(thresh=0.02)`.

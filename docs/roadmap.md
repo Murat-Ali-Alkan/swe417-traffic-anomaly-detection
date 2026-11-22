@@ -3,7 +3,7 @@
 > **Proje:** Automated Traffic Incident Detection and Anomaly Recognition at Intersections  
 > **Teknik Referans:** `Proje/Codes/docs/tools-and-reasons.md`  
 > **Çalışma Prensibi:** Her faz öncesinde ilgili tasarım kararlarını birlikte netleştir → kodu oluştur → "Bitti Kriteri" ile doğrula → bir sonraki faza geç.  
-> **Klasör & GitHub Hijyeni Kuralı:** Tüm deneysel araç/model/tracker testleri `Proje/Codes/colab-notebooks/` altında yapılır; `Proje/Codes/src/` klasörüne **yalnızca final projede kullanılacak** kesinleşmiş modüller eklenir. `colab-notebooks/` altındaki notebook'lar GitHub'a pushlanmadan önce mutlaka **Clear All Outputs** yapılmalıdır.
+> **Klasör & GitHub Hijyeni Kuralı:** Lokal `.py` deney/benchmark scriptleri `Proje/Codes/experiments/` altında, `.ipynb` defterleri `Proje/Codes/colab-notebooks/` altında yapılır; `Proje/Codes/src/` klasörüne **yalnızca final projede kullanılacak** kesinleşmiş modüller eklenir. `colab-notebooks/` altındaki notebook'lar GitHub'a pushlanmadan önce mutlaka **Clear All Outputs** yapılmalıdır.
 
 ---
 
@@ -35,7 +35,8 @@ Bilgisayardaki farklı projelerin Python, PyTorch ve CUDA sürümleri birbirini 
   ```text
   Proje/Codes/
   ├── docs/             # Proje dokümanları (roadmap.md, tools-and-reasons.md, dataset/, phases/)
-  ├── colab-notebooks/  # Tool/model/tracker deneme notebook'ları (push öncesi Clear All Outputs!)
+  ├── experiments/      # Lokal .py kıyaslama, benchmark ve parametre deney scriptleri
+  ├── colab-notebooks/  # Yalnızca Jupyter / Colab .ipynb defterleri (push öncesi Clear All Outputs!)
   ├── src/              # Yalnızca final projede kullanılacak modüller (preprocess, detect_track, kinematics, roi, anomalies, eval)
   ├── configs/          # Parametre, tracker ve ROI JSON/YAML dosyaları (default.yaml)
   ├── data/
@@ -150,14 +151,13 @@ test_19_normal.mp4,normal,normal,,,normal
 Sonraki tüm anomali kuralları iki temel soruya dayanır: *"Araç bu karede nerede?"* (**Detection**) ve *"Bu karedeki araç, bir önceki karedeki hangi araç?"* (**Tracking / ID koruma**). İki araç kavşakta üst üste bindiğinde veya çarpıştığında takipçi ID'leri karıştırır ya da koparırsa, sonraki fazlarda hesaplayacağımız hız, ivme ve çarpışma analizi baştan çöker. Bu yüzden sistemin geri kalanını yazmadan önce en sağlam dedektör + takipçi temelini gerçek kliplerde ölçüp kilitleriz.
 
 ### Yapılacaklar
-- [ ] Tool/kıyaslama testlerinin `Proje/Codes/colab-notebooks/` altında yürütülmesi (GitHub'a pushlamadan önce mutlaka **Clear All Outputs** yapılır):
-  - Dev Set kliplerinde `yolo26s.pt` ve `yolo26m.pt` çıkarım kalitesi ve hızının (FPS / VRAM) gözlemlenmesi.
-  - Tracker adaylarının aynı klipler üzerinde yan yana çalıştırılması:
-    1. **`ByteTrack`** (`bytetrack.yaml`)
-    2. **`TrackTrack`** (`tracktrack.yaml`)
-    3. **`BoT-SORT`** (`botsort.yaml` — yedek aday)
-- [ ] Kazanan `YOLO26 + Tracker` ikilisi netleştikten sonra yalnızca final tespit/takip modülünün ve **İki Katmanlı Sınıf Tasarımının** `Proje/Codes/src/` altına alınması:
-  - Üst-sınıf (`entity_group`): `vehicle` (`car, motorcycle, bus, truck`) — sınıf titremesinde ID/kural kopmasını önler.
+- [x] **Aşama 2A — Dedektör (`YOLO26s` vs `YOLO26m`, `640` vs `960`) & NMS/End-to-End Kıyaslaması (`experiments/phase2a_detector_benchmark.py`):** Yalnızca `data/dev/` üzerinde tamamlandı; kazanan **`yolo26m.pt @ imgsz=960, iou=0.70, nms=None`** (`34.3 FPS`, `166 MB` VRAM, gece `+%43.2`, motosiklet `2.77×`) belirlendi ([phases/phase2-detect-track/benchmark-report.md](phases/phase2-detect-track/benchmark-report.md)) ve `colab-notebooks/01_preprocess_demo.ipynb` + `02_phase2_detector_demo.ipynb` ile görsel olarak doğrulandı.
+- [ ] **Aşama 2B — Tracker Kıyaslaması (`experiments/`):** Kazanan `yolo26m @ 960` ile 3 takipçi adayının (+ `agnostic_nms=True` kontrolü) aynı `data/dev/` kliplerinde yan yana çalıştırılması:
+  1. **`ByteTrack`** (`bytetrack.yaml`)
+  2. **`TrackTrack`** (`tracktrack.yaml`)
+  3. **`BoT-SORT`** (`botsort.yaml` — yedek aday)
+- [ ] **Aşama 2C — Final Modül (`src/detect_track.py`):** Kazanan `YOLO26 + Tracker` ikilisi netleştikten sonra `configs/default.yaml` kilidi ve **İki Katmanlı Sınıf Tasarımı**:
+  - Üst-sınıf (`entity_group`): `vehicle` (`car, motorcycle, bus, truck` — yalnızca motorlu araç kapsamı) — sınıf titremesinde ID/kural kopmasını önler.
   - Sabitlenmiş alt-sınıf (`dominant_class`): Her Track ID boyunca çoğunluk oylamasıyla (*majority voting*) belirlenen gerçek araç sınıfı.
 
 ### Bu Aşamada Birlikte Tartışılacak Kararlar

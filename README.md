@@ -10,11 +10,13 @@
 ## Proje Dokümantasyonu (`docs/`)
 
 Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
+- **[docs/team-onboarding.md](docs/team-onboarding.md)** — Projeye yeni katılan/henüz bakamamış ekip arkadaşları için 10 dakikalık hızlı başlangıç, dosya rehberi ve sunum soru-cevap kılavuzu.
+- **[docs/midterm-presentation-summary.md](docs/midterm-presentation-summary.md)** — Ara sunuma kadar tamamlanan Faz 0–1–2A özeti, makale analizi, deneysel kararlar ve hazır 7 sunum görselinin haritası.
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
 - **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
 - **[docs/dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
 - **[docs/phases/phase1-preprocess/](docs/phases/phase1-preprocess/)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri ([design.md](docs/phases/phase1-preprocess/design.md)) ve `data/dev/` eşik kalibrasyon raporu ([report.md](docs/phases/phase1-preprocess/report.md)).
-- **[docs/phases/phase2-detect-track/](docs/phases/phase2-detect-track/)** — Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü ve tasarım dokümanı ([design.md](docs/phases/phase2-detect-track/design.md)).
+- **[docs/phases/phase2-detect-track/](docs/phases/phase2-detect-track/)** — Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü ([design.md](docs/phases/phase2-detect-track/design.md)) ve Aşama 2A dedektör/NMS deney raporu ([benchmark-report.md](docs/phases/phase2-detect-track/benchmark-report.md)).
 
 ---
 
@@ -23,23 +25,26 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 ```text
 Codes/
 ├── docs/
+│   ├── team-onboarding.md          # Yeni ekip arkadaşları için 10 dk hızlı başlangıç & soru-cevap
+│   ├── midterm-presentation-summary.md # Ara sunum özeti (Faz 0–1–2A) & 7 görsel haritası
 │   ├── tools-and-reasons.md        # Araç seçimi, makale analizi ve mimari gerekçeler
 │   ├── roadmap.md                  # Faz 0–7 arası adım adım uygulama yol haritası
 │   ├── dataset/
 │   │   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
 │   └── phases/
 │       ├── phase1-preprocess/      # Katman 0 tasarım (design.md) ve kalibrasyon raporu (report.md)
-│       └── phase2-detect-track/    # Faz 2 tasarım & kıyaslama protokolü (design.md)
+│       └── phase2-detect-track/    # Faz 2 protokol (design.md) ve Aşama 2A raporu (benchmark-report.md)
 ├── configs/
 │   └── default.yaml                # Projenin merkezi ayarlar dosyası (detector, tracker, preprocess)
 ├── src/
 │   ├── __init__.py                 # Yalnızca final projede kullanılacak doğrulanmış modüller
 │   └── preprocess.py               # Katman 0: video hijyen denetçisi ve donmuş kare filtresi
+├── experiments/                    # Lokal .py kıyaslama, benchmark ve parametre deney scriptleri
 ├── data/
 │   ├── dev/                        # Geliştirme ve ayar için 6 kliplik küçük set
 │   └── test_25/                    # Yalnızca Faz 7 final testi için mühürlü 25 orijinal video + ground_truth.csv
-├── outputs/                  # İşlenmiş videolar, olay JSON/CSV logları ve grafikler
-├── colab-notebooks/          # Tool/model/tracker deneme ve kıyaslama notebook'ları (push öncesi Clear All Outputs!)
+├── outputs/                        # İşlenmiş videolar, olay JSON/CSV logları ve grafikler
+├── colab-notebooks/                # Yalnızca Jupyter / Google Colab .ipynb defterleri (push öncesi Clear All Outputs!)
 ├── .gitignore                # GitHub'a yüklenmeyecek büyük/geçici dosya kuralları
 ├── requirements.txt          # Projenin Python kütüphane listesi
 ├── smoke_test.py             # Ortam ve donanım (GPU/CPU) doğrulama scripti
@@ -100,8 +105,9 @@ Bir uygulamada veya oyundaki **Ayarlar** ekranı neyse, `.yaml` dosyası da kod 
 
 ---
 
-### 6) `colab-notebooks/` — Deney ve Tool Test Alanı (GitHub Push Kuralı!)
-- Yeni araç, dedektör (`yolo26s`/`m`), tracker (`ByteTrack`/`TrackTrack`/`BoT-SORT`) veya parametre kıyaslamaları gibi tüm **deneme/tool testleri** `src/` yerine `colab-notebooks/` altında yapılır.
+### 6) `experiments/` ve `colab-notebooks/` — Deney ve Tool Test Alanları
+- **`experiments/`:** Lokal ortamda çalıştırılan tüm Python (`.py`) kıyaslama, benchmark ve eşik/parametre deney scriptleri (`phase2a_detector_benchmark.py`, `phase2b_tracker_benchmark.py` vb.) `src/` yerine burada tutulur.
+- **`colab-notebooks/`:** Yalnızca Jupyter / Google Colab (`.ipynb`) deney defterleri içindir.
 - **ÖNEMLİ GitHub Kuralı:** `colab-notebooks/` altındaki `.ipynb` dosyalarını GitHub'a pushlamadan önce mutlaka **Clear All Outputs** (Tüm Çıktıları Temizle) yapın. Aksi halde gömülü video/görsel çıktıları notebook boyutunu onlarca MB'a şişirir ve repoyu bozar.
 
 ---
