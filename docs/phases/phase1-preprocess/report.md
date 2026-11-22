@@ -1,7 +1,7 @@
 # SWE 417 — Project-9: Katman 0 (`src/preprocess.py`) Doğrulama ve Teknik Hijyen Raporu
 
 > **Faz:** Faz 1 / Katman 0 — Veri Hijyeni & Donmuş Kare Filtresi  
-> **Tasarım Referansı:** `Proje/Codes/docs/katman0-preprocess.md`  
+> **Tasarım Referansı:** `Proje/Codes/docs/phases/phase1-preprocess/design.md`  
 > **Çalışma Ortamı:** `dip-project` (Python 3.12.16, OpenCV, NumPy, PyYAML)  
 > **Data Leakage Kuralı:** Tüm eşik analizi, kalibrasyon ve doğrulama testleri **yalnızca `data/dev/` (6 video)** üzerinde yürütülmüştür.
 

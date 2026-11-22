@@ -12,9 +12,9 @@
 Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
 - **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
-- **[docs/test_25_ground_truth.md](docs/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
-- **[docs/katman0-preprocess.md](docs/katman0-preprocess.md)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri, literatür atıfları (`ACCIDENT`) ve donmuş kare filtresi mimarisi.
-- **[docs/katman0-preprocess-report.md](docs/katman0-preprocess-report.md)** — Yalnızca `data/dev/` üzerindeki `duplicate_diff_thresh` kalibrasyonu (`0.5 → 0.02`) ve `iter_clean_frames` doğrulama raporu.
+- **[docs/dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
+- **[docs/phases/phase1-preprocess/](docs/phases/phase1-preprocess/)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri ([design.md](docs/phases/phase1-preprocess/design.md)) ve `data/dev/` eşik kalibrasyon raporu ([report.md](docs/phases/phase1-preprocess/report.md)).
+- **[docs/phases/phase2-detect-track/](docs/phases/phase2-detect-track/)** — Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü ve tasarım dokümanı ([design.md](docs/phases/phase2-detect-track/design.md)).
 
 ---
 
@@ -25,9 +25,11 @@ Codes/
 ├── docs/
 │   ├── tools-and-reasons.md        # Araç seçimi, makale analizi ve mimari gerekçeler
 │   ├── roadmap.md                  # Faz 0–7 arası adım adım uygulama yol haritası
-│   ├── test_25_ground_truth.md     # 25 test videosu olay etiketleri ve zaman aralıkları
-│   ├── katman0-preprocess.md       # Katman 0 tasarım gerekçeleri ve literatür atıfları
-│   └── katman0-preprocess-report.md # data/dev/ eşik kalibrasyonu ve doğrulama raporu
+│   ├── dataset/
+│   │   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
+│   └── phases/
+│       ├── phase1-preprocess/      # Katman 0 tasarım (design.md) ve kalibrasyon raporu (report.md)
+│       └── phase2-detect-track/    # Faz 2 tasarım & kıyaslama protokolü (design.md)
 ├── configs/
 │   └── default.yaml                # Projenin merkezi ayarlar dosyası (detector, tracker, preprocess)
 ├── src/
@@ -53,8 +55,9 @@ Codes/
 ### 1) `docs/` — Projenin Beyni (Kararlar & Yol Haritası)
 - **[tools-and-reasons.md](docs/tools-and-reasons.md):** Hangi aracı neden seçtiğimizi, neleri neden elediğimizi (ör. `YOLO26` + iki katmanlı sınıf tasarımı, tracker adayları, lokal Optical Flow) belgeler.
 - **[roadmap.md](docs/roadmap.md):** Projeyi hangi sırayla, neden o fazları yaparak ilerlettiğimizi ve her fazın "bitti" kriterini tutar.
-- **[test_25_ground_truth.md](docs/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve `data/test_25/ground_truth.csv` kaynağı olan düz olay çizelgesini tutar.
-- **[katman0-preprocess.md](docs/katman0-preprocess.md) & [katman0-preprocess-report.md](docs/katman0-preprocess-report.md):** Katman 0 donmuş kare filtresinin literatür gerekçelerini (`ACCIDENT`) ve `data/dev/` üzerindeki `duplicate_diff_thresh: 0.02` kalibrasyon sonuçlarını belgeler.
+- **[dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve `data/test_25/ground_truth.csv` kaynağı olan düz olay çizelgesini tutar.
+- **[phases/phase1-preprocess/](docs/phases/phase1-preprocess/):** Katman 0 donmuş kare filtresinin literatür gerekçelerini ([design.md](docs/phases/phase1-preprocess/design.md)) ve `data/dev/` üzerindeki `duplicate_diff_thresh: 0.02` kalibrasyon sonuçlarını ([report.md](docs/phases/phase1-preprocess/report.md)) belgeler.
+- **[phases/phase2-detect-track/](docs/phases/phase2-detect-track/):** Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü, iki katmanlı sınıf tasarımı ve benchmark raporlarını tutar.
 
 ---
 

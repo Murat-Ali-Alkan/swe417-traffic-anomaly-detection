@@ -1,5 +1,5 @@
 # SWE 417 - Project-9: Varsayılan Konfigürasyon (Faz 0)
-# Referans: Proje/Codes/docs/tools-and-reasons.md, roadmap.md & katman0-preprocess.md
+# Referans: Proje/Codes/docs/tools-and-reasons.md, roadmap.md & phases/phase1-preprocess/design.md
 
 detector:
   model: "yolo26s.pt"

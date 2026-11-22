@@ -8,7 +8,7 @@ Bu modül, SWE 417 Project-9 kapsamında ham CCTV videolarını:
    adımı (`dt`) üreten bellek dostu bir generator sunar (`iter_clean_frames`).
 
 Referans:
-    Proje/Codes/docs/katman0-preprocess.md
+    Proje/Codes/docs/phases/phase1-preprocess/design.md
 """
 
 from __future__ import annotations

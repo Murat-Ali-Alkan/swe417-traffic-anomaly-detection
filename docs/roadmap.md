@@ -13,7 +13,7 @@
 |---|---|---|---|
 | **Faz 0** | `dip-project` Conda Ortamı & Proje İskeleti | Ortam & Altyapı | `[x]` Tamamlandı |
 | **Faz 1** | Veri Toplama (Dev + Mühürlü Test Seti) & Veri Hijyeni | Katman 0 | `[x]` Tamamlandı |
-| **Faz 2** | Dedektör (`YOLO26`) & Tracker Kıyaslamalı Seçimi | Katman 1 & Katman 2 | `[ ]` Başlanmadı |
+| **Faz 2** | Dedektör (`YOLO26`) & Tracker Kıyaslamalı Seçimi | Katman 1 & Katman 2 | `[ ]` Devam Ediyor |
 | **Faz 3** | Yörünge Temizleme & Ölçek-Normalize Kinematik | Katman 3 | `[ ]` Başlanmadı |
 | **Faz 4** | Hibrit ROI & Akış Yönü Haritası | Katman 4 | `[ ]` Başlanmadı |
 | **Faz 5** | Tekil Araç Anomalileri: Ters Yön & Ani Yavaşlama | Katman 5A | `[ ]` Başlanmadı |
@@ -34,7 +34,7 @@ Bilgisayardaki farklı projelerin Python, PyTorch ve CUDA sürümleri birbirini 
 - [x] Proje klasör iskeletinin `Proje/Codes/` altında oluşturulması (`src/`, `configs/default.yaml`, `docs/`, `colab-notebooks/`, `data/dev/`, `data/test_25/`, `outputs/`, `requirements.txt`, `.gitignore`, `README.md`):
   ```text
   Proje/Codes/
-  ├── docs/             # Proje dokümanları (tools-and-reasons.md, roadmap.md, test_25_ground_truth.md, katman0-preprocess*.md)
+  ├── docs/             # Proje dokümanları (roadmap.md, tools-and-reasons.md, dataset/, phases/)
   ├── colab-notebooks/  # Tool/model/tracker deneme notebook'ları (push öncesi Clear All Outputs!)
   ├── src/              # Yalnızca final projede kullanılacak modüller (preprocess, detect_track, kinematics, roi, anomalies, eval)
   ├── configs/          # Parametre, tracker ve ROI JSON/YAML dosyaları (default.yaml)
@@ -67,9 +67,9 @@ Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test seti
 
 ### Yapılacaklar
 - [x] Geliştirme için **6 sabit CCTV kavşak klibi** seçildi ve `Proje/Codes/download_dev_videos.py` ile `Proje/Codes/data/dev/` altına indirilebilir hale getirildi (`dev_01_normal` – `dev_06_dark`).
-- [x] **25 orijinal test videosu** (`data/dev/` ile **0 ortak ID**) belirlendi, manuel olarak incelenip gerçek olay etiketlerine göre adlandırıldı ([test_25_ground_truth.md](test_25_ground_truth.md)) ve `Proje/Codes/download_test25_videos.py` ile `Proje/Codes/data/test_25/` altına indirilebilir hale getirildi (`test_05`, `test_21`, `test_22`, `test_23`, `test_24`, `test_25` otomatik başlangıç kesiti kırpmalı; `<512p` inen 3 kaynak otomatik Lanczos `576p` normalizasyonlu).
-- [x] Video okuyucu + metadata doğrulama modülü (`src/preprocess.py` + `configs/default.yaml`: çözünürlük ≥ 512×512, süre ≥ 15 sn, FPS, kare sayısı) ve klasör bazlı toplu denetim komutu (`python -m src.preprocess --dir data/dev --check-duplicates`); tasarım gerekçeleri [katman0-preprocess.md](katman0-preprocess.md) içinde belgelendi.
-- [x] **Donmuş/tekrarlı kare filtresi (`cv2.absdiff`)** ve atlanan kareleri hesaba katan gerçek zaman adımı `(frame_idx, timestamp_sec, dt, frame)` generator mekanizması; yalnızca `data/dev/` üzerinde kalibre edilen **`duplicate_diff_thresh: 0.02`** eşiği ile doğrulandı ([katman0-preprocess-report.md](katman0-preprocess-report.md): `dev_05_decel` içindeki %12.06 gerçek donmuş kare temizlendi, gece/normal kliplerde %98.54+ kare korundu).
+- [x] **25 orijinal test videosu** (`data/dev/` ile **0 ortak ID**) belirlendi, manuel olarak incelenip gerçek olay etiketlerine göre adlandırıldı ([dataset/test_25_ground_truth.md](dataset/test_25_ground_truth.md)) ve `Proje/Codes/download_test25_videos.py` ile `Proje/Codes/data/test_25/` altına indirilebilir hale getirildi (`test_05`, `test_21`, `test_22`, `test_23`, `test_24`, `test_25` otomatik başlangıç kesiti kırpmalı; `<512p` inen 3 kaynak otomatik Lanczos `576p` normalizasyonlu).
+- [x] Video okuyucu + metadata doğrulama modülü (`src/preprocess.py` + `configs/default.yaml`: çözünürlük ≥ 512×512, süre ≥ 15 sn, FPS, kare sayısı) ve klasör bazlı toplu denetim komutu (`python -m src.preprocess --dir data/dev --check-duplicates`); tasarım gerekçeleri [phases/phase1-preprocess/design.md](phases/phase1-preprocess/design.md) içinde belgelendi.
+- [x] **Donmuş/tekrarlı kare filtresi (`cv2.absdiff`)** ve atlanan kareleri hesaba katan gerçek zaman adımı `(frame_idx, timestamp_sec, dt, frame)` generator mekanizması; yalnızca `data/dev/` üzerinde kalibre edilen **`duplicate_diff_thresh: 0.02`** eşiği ile doğrulandı ([phases/phase1-preprocess/report.md](phases/phase1-preprocess/report.md): `dev_05_decel` içindeki %12.06 gerçek donmuş kare temizlendi, gece/normal kliplerde %98.54+ kare korundu).
 - [x] `data/dev/` (6/6) `src/preprocess.py` ile doğrulandı; `data/test_25/ground_truth.csv` (32 olay satırı, 25/25 disk eşleşmesi) oluşturulup `.gitignore` istisnası (`!data/test_25/ground_truth.csv`) eklendi ve `data/test_25/` klasörü Faz 7'ye kadar **mühürlendi**.
 
 ### Video Seçim Kuralları (4 Kırmızı Çizgi — Olası Yedekleme/Değişimler İçin)
@@ -95,7 +95,7 @@ Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test seti
 
 ### Kesinleşmiş 25 Test Videosu Listesi (`Proje/Codes/data/test_25/`)
 
-> Detaylı olay saniyeleri, olay bazlı düz çizelge ve teknik ölçüm tablosu için bkz. [test_25_ground_truth.md](test_25_ground_truth.md).
+> Detaylı olay saniyeleri, olay bazlı düz çizelge ve teknik ölçüm tablosu için bkz. [dataset/test_25_ground_truth.md](dataset/test_25_ground_truth.md).
 
 | # | Dosya Adı | Kategori | Kaynak Linki | Not |
 |---:|---|---|---|---|
@@ -126,7 +126,7 @@ Bu fazda hem geliştirme setini (`data/dev/` — 6 video) hem de final test seti
 | 25 | `test_25_wrong_way.mp4` | `wrong_way` | https://www.youtube.com/watch?v=_TGqBc-HCp0 | Otomatik kırpma (`*0:00-0:18`); `0:03–0:18` |
 
 ### Erken Etiketleme Şablonu (`data/test_25/ground_truth.csv`)
-Faz 7'de baştan etiketleme yapmamak için [test_25_ground_truth.md](test_25_ground_truth.md) içindeki kesinleşmiş 32 olay satırı şu 6 sütunlu şablona kaydedilmiştir (`video_labels` videodaki tüm sınıfları, `event_type` ise ilgili zaman aralığındaki tekil olayı belirtir):
+Faz 7'de baştan etiketleme yapmamak için [dataset/test_25_ground_truth.md](dataset/test_25_ground_truth.md) içindeki kesinleşmiş 32 olay satırı şu 6 sütunlu şablona kaydedilmiştir (`video_labels` videodaki tüm sınıfları, `event_type` ise ilgili zaman aralığındaki tekil olayı belirtir):
 
 ```csv
 video_name,video_labels,event_type,start_sec,end_sec,notes
@@ -138,11 +138,13 @@ test_19_normal.mp4,normal,normal,,,normal
 ```
 
 ### Bitti Kriteri
-✅ `data/dev/` (6/6) `src/preprocess.py` ile doğrulandı ve `duplicate_diff_thresh: 0.02` kalibrasyonuyla donmuş/tekrarlı kare filtresi + gerçek `(frame_idx, timestamp_sec, dt, frame)` akışı test edildi ([katman0-preprocess-report.md](katman0-preprocess-report.md)); `data/test_25/` (25 video) + `data/test_25/ground_truth.csv` (32 olay satırı) hazırlandı ve Faz 7'ye kadar mühürlendi.
+✅ `data/dev/` (6/6) `src/preprocess.py` ile doğrulandı ve `duplicate_diff_thresh: 0.02` kalibrasyonuyla donmuş/tekrarlı kare filtresi + gerçek `(frame_idx, timestamp_sec, dt, frame)` akışı test edildi ([phases/phase1-preprocess/report.md](phases/phase1-preprocess/report.md)); `data/test_25/` (25 video) + `data/test_25/ground_truth.csv` (32 olay satırı) hazırlandı ve Faz 7'ye kadar mühürlendi.
 
 ---
 
 ## Faz 2 — Dedektör (`YOLO26`) & Tracker Kıyaslamalı Seçimi (Katman 1 & Katman 2)
+
+> **Tasarım & Deney Protokolü:** [phases/phase2-detect-track/design.md](phases/phase2-detect-track/design.md) *(Sınıf kapsamı: yalnızca motorlu araçlar `[2, 3, 5, 7]`; kıyaslama ortamı: lokal `data/dev/`)*
 
 ### Neden Bu Fazı Yapıyoruz?
 Sonraki tüm anomali kuralları iki temel soruya dayanır: *"Araç bu karede nerede?"* (**Detection**) ve *"Bu karedeki araç, bir önceki karedeki hangi araç?"* (**Tracking / ID koruma**). İki araç kavşakta üst üste bindiğinde veya çarpıştığında takipçi ID'leri karıştırır ya da koparırsa, sonraki fazlarda hesaplayacağımız hız, ivme ve çarpışma analizi baştan çöker. Bu yüzden sistemin geri kalanını yazmadan önce en sağlam dedektör + takipçi temelini gerçek kliplerde ölçüp kilitleriz.
