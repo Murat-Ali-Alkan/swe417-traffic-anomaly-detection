@@ -110,18 +110,19 @@ Ardından VS Code'da şu iki notebook'u **`dip-project`** kernel'iyle açıp `Ru
 ### D) Demo Notebook'lar (`colab-notebooks/`)
 | Dosya | İçinde Ne Var? | Ne Zaman Açmalısın? |
 |---|---|---|
-| [`01_preprocess_demo.ipynb`](../colab-notebooks/01_preprocess_demo.ipynb) | Giriş seviyesi Türkçe anlatımla `src/preprocess.py` testi + 3 grafik (`0.50 vs 0.02` eşik, `cv2.absdiff` donmuş vs. hareketli SUV, gerçek `dt`). | **İlk açacağın notebook!** Katman 0'ı 5 dakikada gözünle kavrarsın. |
-| [`02_phase2_detector_demo.ipynb`](../colab-notebooks/02_phase2_detector_demo.ipynb) | `dev_05_decel` Ham vs. Katman 0 hız testi (`-%35.5` zikzak azalması!) + Gece ve Near-Miss karelerinde **Default vs. Worst vs. Best** görsel karşılaştırması (4 grafik). | **İkinci açacağın notebook!** Faz 2A'da neden `yolo26m @ 960` seçtiğimizi gözünle görürsün. |
-| [`yolo_byte_track.ipynb`](../colab-notebooks/yolo_byte_track.ipynb) | En başta `YOLO26` ve tracker fizibilitesini denediğimiz ilk keşif defteri. | Tarihsel/yedek; şu an ilk iki demo notebook çok daha güncel. |
+| [`01_preprocess_demo.ipynb`](../colab-notebooks/01_preprocess_demo.ipynb) | Giriş seviyesi Türkçe anlatımla `src/preprocess.py` testi + 3 grafik (`0.50 vs 0.02` eşik, `cv2.absdiff` donmuş vs. hareketli SUV, gerçek `dt`). *(Kodsuz hızlı rehber: [`docs/notebooks/01_preprocess_demo.md`](notebooks/01_preprocess_demo.md))* | **İlk açacağın notebook!** Katman 0'ı 5 dakikada gözünle kavrarsın. |
+| [`02_phase2_detector_demo.ipynb`](../colab-notebooks/02_phase2_detector_demo.ipynb) | `dev_05_decel` Ham vs. Katman 0 hız testi (`-%35.5` zikzak azalması!) + Gece ve Near-Miss karelerinde **Default vs. Worst vs. Best** görsel karşılaştırması (4 grafik). *(Kodsuz hızlı rehber: [`docs/notebooks/02_phase2_detector_demo.md`](notebooks/02_phase2_detector_demo.md))* | **İkinci açacağın notebook!** Faz 2A'da neden `yolo26m @ 960` seçtiğimizi gözünle görürsün. |
+| [`yolo_byte_track.ipynb`](../colab-notebooks/yolo_byte_track.ipynb) | En başta `YOLO26` ve tracker fizibilitesini denediğimiz ilk keşif defteri. *(Hızlı rehber: [`docs/notebooks/yolo_byte_track.md`](notebooks/yolo_byte_track.md))* | Tarihsel/yedek; şu an ilk iki demo notebook çok daha güncel. |
 
 ### E) Dokümanlar (`docs/`) — **Önerilen Okuma Sırası**
 Tüm belgeleri okumak zorunda değilsin; şu sırayla 15 dakikada her şeye hâkim olursun:
 1. **[`midterm-presentation-summary.md`](midterm-presentation-summary.md)** ← **Önce bunu oku!** (Şu ana kadar yapılan her şeyin tek sayfalık ara sunum özeti.)
 2. **[`roadmap.md`](roadmap.md)** ← Faz 0–7 arası tüm yol haritası (ne bitti, sırada ne var).
 3. **[`tools-and-reasons.md`](tools-and-reasons.md)** ← İncelediğimiz 4 akademik makaleden neyi alıp neyi elediğimiz.
-4. **Detaya inmek istersen:**
+4. **[`paper-reading-guide.md`](paper-reading-guide.md)** ← 4 PDF'in içinde kaybolmadan hangi makalenin hangi sayfasını okuyup hangilerini atlayacağın (~30 dk hedef okuma haritası).
+5. **Detaya inmek istersen:**
    - Veri seti tablosu: [`dataset/test_25_ground_truth.md`](dataset/test_25_ground_truth.md)
-   - Faz 1 (Katman 0) tasarım + kalibrasyon raporu: [`phases/phase1-preprocess/design.md`](phases/phase1-preprocess/design.md) & [`report.md`](phases/phase1-preprocess/report.md)
+   - Faz 1 (Katman 0) tasarım, görsel kod rehberi + kalibrasyon raporu: [`phases/phase1-preprocess/design.md`](phases/phase1-preprocess/design.md), [`code-walkthrough.md`](phases/phase1-preprocess/code-walkthrough.md) & [`report.md`](phases/phase1-preprocess/report.md)
    - Faz 2 (Dedektör & Tracker) protokol + deney raporu: [`phases/phase2-detect-track/design.md`](phases/phase2-detect-track/design.md) & [`benchmark-report.md`](phases/phase2-detect-track/benchmark-report.md)
 
 ---

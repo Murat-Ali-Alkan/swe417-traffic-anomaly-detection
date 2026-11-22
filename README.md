@@ -11,12 +11,14 @@
 
 Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
 - **[docs/team-onboarding.md](docs/team-onboarding.md)** — Projeye yeni katılan/henüz bakamamış ekip arkadaşları için 10 dakikalık hızlı başlangıç, dosya rehberi ve sunum soru-cevap kılavuzu.
+- **[docs/paper-reading-guide.md](docs/paper-reading-guide.md)** — 4 akademik makalede (54 sayfa) kaybolmadan yalnızca projeyi ilgilendiren ~14 kritik sayfayı okuma rehberi (kesin PDF sayfa/bölüm/tablo haritası).
 - **[docs/midterm-presentation-summary.md](docs/midterm-presentation-summary.md)** — Ara sunuma kadar tamamlanan Faz 0–1–2A özeti, makale analizi, deneysel kararlar ve hazır 7 sunum görselinin haritası.
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
 - **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
 - **[docs/dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
-- **[docs/phases/phase1-preprocess/](docs/phases/phase1-preprocess/)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri ([design.md](docs/phases/phase1-preprocess/design.md)) ve `data/dev/` eşik kalibrasyon raporu ([report.md](docs/phases/phase1-preprocess/report.md)).
+- **[docs/phases/phase1-preprocess/](docs/phases/phase1-preprocess/)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri ([design.md](docs/phases/phase1-preprocess/design.md)), görsel kod anlatımı ([code-walkthrough.md](docs/phases/phase1-preprocess/code-walkthrough.md)) ve `data/dev/` eşik kalibrasyon raporu ([report.md](docs/phases/phase1-preprocess/report.md)).
 - **[docs/phases/phase2-detect-track/](docs/phases/phase2-detect-track/)** — Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü ([design.md](docs/phases/phase2-detect-track/design.md)) ve Aşama 2A dedektör/NMS deney raporu ([benchmark-report.md](docs/phases/phase2-detect-track/benchmark-report.md)).
+- **[docs/notebooks/](docs/notebooks/)** — 3 `.ipynb` defteri için kod kalabalığına boğulmadan görsel anlatım rehberleri ([01_preprocess_demo.md](docs/notebooks/01_preprocess_demo.md), [02_phase2_detector_demo.md](docs/notebooks/02_phase2_detector_demo.md), [yolo_byte_track.md](docs/notebooks/yolo_byte_track.md)).
 
 ---
 
@@ -26,13 +28,15 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 Codes/
 ├── docs/
 │   ├── team-onboarding.md          # Yeni ekip arkadaşları için 10 dk hızlı başlangıç & soru-cevap
+│   ├── paper-reading-guide.md      # 4 makale için sayfa/bölüm bazlı hedef okuma rehberi
 │   ├── midterm-presentation-summary.md # Ara sunum özeti (Faz 0–1–2A) & 7 görsel haritası
 │   ├── tools-and-reasons.md        # Araç seçimi, makale analizi ve mimari gerekçeler
 │   ├── roadmap.md                  # Faz 0–7 arası adım adım uygulama yol haritası
 │   ├── dataset/
 │   │   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
+│   ├── notebooks/                  # 3 .ipynb defterinin görsel & giriş seviyesi anlatım rehberleri
 │   └── phases/
-│       ├── phase1-preprocess/      # Katman 0 tasarım (design.md) ve kalibrasyon raporu (report.md)
+│       ├── phase1-preprocess/      # Katman 0 tasarım, görsel kod rehberi ve kalibrasyon raporu
 │       └── phase2-detect-track/    # Faz 2 protokol (design.md) ve Aşama 2A raporu (benchmark-report.md)
 ├── configs/
 │   └── default.yaml                # Projenin merkezi ayarlar dosyası (detector, tracker, preprocess)
