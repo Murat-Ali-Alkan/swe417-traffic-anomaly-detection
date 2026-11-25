@@ -28,7 +28,25 @@ flowchart TD
 
 ---
 
-## 2. Faz ve Katman Yol Haritası (Araç & Metot Planı)
+## 2. Sunum Özeti: Sıradaki 5 Adım
+
+> *"Şu ana kadar veri hijyenini (donmuş kare filtresi), 25 videoluk mühürlü test setimizi ve dedektör seçimimizi (`YOLO26m`) tamamladık. Bundan sonraki yol haritamız sırasıyla 5 adım:*
+> 1. ***Çoklu araç takibi (Tracking):** Önce `ByteTrack`, `TrackTrack` ve `BoT-SORT`'u kıyaslayıp seçerek her araca kararlı ID vereceğiz ve yörüngelerini çıkaracağız.*
+> 2. ***Kinematik çıkarma:** Yörüngelerdeki kutu titremesini `Savitzky-Golay` ile yumuşatıp, araç boyutuna göre ölçek-normalize ederek kamera kalibrasyonu gerekmeden hız, ivme ve yön hesaplayacağız.*
+> 3. ***Kavşak ROI ve normal akış haritası:** Aktif yol bölgesini ve her şeridin normal akış yönünü çıkaracağız.*
+> 4. ***Anomali tespiti (4 olay):** Tekil araç hareketinden ters yön ve ani freni; araç çifti kinematiği (`TTC`/`CPA`) + sadece aday bölgede lokal Optical Flow ve OSD ile de near-miss ve çarpışmayı ayıracağız.*
+> 5. ***Final değerlendirme:** Tüm ayarları sadece 6 dev videosunda bitirdikten sonra hiç dokunmadığımız 25 mühürlü test videosunda tek seferde test edip metriklerimizi (`F1`, `PR-AUC`, `FAR`, `FPS`) raporlayacağız."*
+
+### Akılda Tutulacak 5 Anahtar Kelime (Sırasıyla)
+1. **Takip & Yörünge** *(Tracker seçimi → ID'li izler)*
+2. **Temiz Hız / İvme** *(Filtreleme + ölçek normalizasyonu)*
+3. **ROI & Normal Yön** *(Kavşak sınırı + şerit akışı)*
+4. **4 Anomali + Lokal DIP** *(Tekil: ters yön, ani fren · İkili + Lokal Optical Flow/OSD: near-miss, çarpışma)*
+5. **25 Mühürlü Test** *(Veri sızıntısı olmadan final ölçüm)*
+
+---
+
+## 3. Faz ve Katman Yol Haritası (Araç & Metot Planı)
 
 | Faz / Katman | Durum | Amaç (Kısa) | Planlanan Araç & Metotlar |
 | :--- | :---: | :--- | :--- |
@@ -43,7 +61,7 @@ flowchart TD
 
 ---
 
-## 3. Hangi İş İçin Hangi Yöntem? (Hızlı Eşleştirme)
+## 4. Hangi İş İçin Hangi Yöntem? (Hızlı Eşleştirme)
 
 | Hedef Görev / Anomali | Kullanılacak Temel Yöntemler |
 | :--- | :--- |
@@ -57,8 +75,12 @@ flowchart TD
 
 ---
 
-## 4. Kilit Tasarım İlkeleri (Sunumluk 3 Not)
+## 5. Kilit Tasarım İlkeleri (Sunumluk 3 Not)
 
 - **Sıfır Data Leakage:** Tüm ayarlar yalnızca `6` geliştirme videosunda (`data/dev/`) yapılır; `25` orijinal test videosu (`data/test_25/`) Faz 7'ye kadar mühürlüdür.
 - **Eğitimsiz & Kamera Bağımsız:** Ek kaza sınıflandırma eğitimi veya manuel Google Maps kalibrasyonu gerektirmez; farklı CCTV açılarında ve `CUDA/MPS/CPU` üzerinde çalışır.
 - **Hibrit DL + Klasik DIP:** Derin öğrenme yalnızca nesne tespitinde (`YOLO26`) kullanılır; filtreleme, kinematik, ROI, lokal Optical Flow ve OSD tamamen klasik görüntü işleme ve sinyal analizine dayanır.
+
+
+
+
