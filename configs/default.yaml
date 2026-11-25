@@ -2,7 +2,7 @@
 # Referans: Proje/Codes/docs/tools-and-reasons.md, roadmap.md & phases/phase1-preprocess/design.md
 
 detector:
-  model: "yolo26s.pt"
+  model: "yolo26m.pt"
   imgsz: 640
   conf: 0.20
   iou: 0.70
