@@ -26,3 +26,19 @@ preprocess:
   min_duration_sec: 15.0       # Ders şartı: minimum video süresi (sn)
   duplicate_diff_thresh: 0.02  # Ardışık gri kareler arası ortalama mutlak fark eşiği (0-255; data/dev kalibrasyonu)
   diff_resize_width: 320       # Fark hesabı için gri görüntü küçültme genişliği (px)
+
+kinematics:
+  ground_y_ratio: 0.10         # Zemin temas noktası: y2 - 0.10 * h
+  max_interp_gap_sec: 0.35     # <= 0.35 sn kısa boşluklar enterpole edilir; uzunları segment böler
+  median_window_sec: 0.16      # ~5 kare @ 30 FPS, ~3 kare @ 10-20 FPS (tek sayı, [3, 5])
+  savgol_window_sec: 0.60      # ~19 kare @ 30 FPS, ~13 @ 20 FPS, ~7 @ 10 FPS (tek sayı, [5, 21])
+  scale_window_sec: 1.00       # Kutu ölçeği (sqrt(w*h)) için sakin yumuşatma penceresi (dönüş titremesini önler)
+  speed_drop_window_sec: 0.60  # Kamera açısından bağımsız bağıl hız düşüşü (rel_speed_drop) penceresi (sn)
+  savgol_polyorder: 2          # 2. derece polinom (konum + 1. ve 2. türev)
+  min_speed_for_heading: 0.15  # body-lengths/s altında heading=NaN, accel=0.0
+  border_margin_px: 12.0       # Ekran kenarı kırpılma marjı (px; giriş/çıkış sahte fren koruması)
+  class_scale_factors:         # Otomobil (1.0) referanslı yumuşak sınıf ölçek katsayıları
+    car: 1.0
+    motorcycle: 0.65
+    truck: 1.35
+    bus: 1.50

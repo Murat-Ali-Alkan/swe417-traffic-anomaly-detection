@@ -5,20 +5,20 @@
 ## Current State
 - **Developer:** `@mur`
 - **Date:** 2026-12-03
-- **Active Branch:** `feat/mur/phase2b-tracker-benchmark` *(branched from `main` `fed3eab`)*
-- **Active Milestone:** Phase 3 — Trajectory Smoothing & Scale-Normalized Kinematics (`src/kinematics.py`)
+- **Active Branch:** `feat/mur/phase2b-tracker-benchmark` *(Phase 2B–2C + Phase 3 pushed to `origin`)*
+- **Active Milestone:** Phase 3 (`REVIEW`) → Phase 4 (`src/roi.py`)
 - **Last Completed:**
-  - Completed Phase 2B (`experiments/phase2b_tracker_benchmark.py`, 6 Ultralytics trackers + `agnostic_nms` / `gmc=none` / `--fair-finalists`, reported in `docs/phases/phase2-detect-track/benchmark-report.md` Sections 5–8, interactive `colab-notebooks/03_phase2b_tracker_finalists_demo.ipynb`).
-  - Completed Phase 2C: locked `configs/default.yaml` (`yolo26m.pt @ 960`, `agnostic_nms: true`, `bytetrack.yaml`) and implemented lean `src/detect_track.py` (12-col Layer 1–2 stream).
-- **Last Verification (DoD):** `python -m src.detect_track --video data/dev/dev_04_wrongway.mp4` (`16,731` rows, `95` IDs, bit-for-bit match with 2B), `python smoke_test.py` (`FAZ 0 SMOKE TEST BASARILI`), `0` notebook outputs, `0` hardcoded paths, `0` `test_25` access.
+  - Completed Phase 2B–2C (`experiments/phase2b_tracker_benchmark.py`, `benchmark-report.md` Sec 5–8, `src/detect_track.py` with `quantize` FP16 fix, locked `configs/default.yaml`); archived to `docs/agent/archive/faz2bc_summary.md`.
+  - Implemented & tuned Phase 3 `src/kinematics.py` + `configs/default.yaml` (`savgol=0.60s`, `scale=1.00s`, `speed_drop=0.60s`, `border_margin_px=12`), diagnostic script `experiments/phase3_kinematics_diagnostics.py`, and `colab-notebooks/04_phase3_kinematics_demo.ipynb` (incl. Adım 6 live speed/accel/trajectory MP4).
+- **Last Verification (DoD):** `src.kinematics` on `data/dev/`: `dev_01_normal` = `0` composite false braking (`1,174 -> 55` raw `a<=-1.5`, `0` composite); `dev_05_decel` = `14` frames on `#77` only (`-3.21 bl/s²`); `dev_04_wrongway` = `1,029 -> 94` raw / `19` composite. Audit passed (`0` broken links, `0` hardcoded paths, `0` notebook outputs). Pending: `python smoke_test.py` after Phase 3 to flip `3.1` -> `DONE`.
 
 ## Open Blockers / Coordination Needed
-- Commit & PR `feat/mur/phase2b-tracker-benchmark` into `main` so `@cey` and `@sud` get locked `configs/default.yaml` and `src/detect_track.py`.
+- Run `python smoke_test.py` to close `3.1` (`REVIEW` -> `DONE`), and merge `feat/mur/phase2b-tracker-benchmark` to `main` when ready so `@cey` & `@sud` receive Layers 1–3.
 
 ## Immediate Next Step
-- **Task ID:** `3.1` — Implement Layer 3 (`src/kinematics.py`): ground-contact proxy `(x_c, y_bottom - 0.1*h)`, `<= 8`-frame gap interpolation, 5-frame median + Savitzky-Golay (`deriv=0/1/2`), and `sqrt(w*h)` scale normalization.
-- **Target Scope:** `src/kinematics.py`, `docs/phases/phase3-kinematics/`
-- **DoD:** Verified noise-free velocity & longitudinal acceleration plots on `data/dev/` + `python smoke_test.py`.
+- **Task ID:** `4.1` (after 1-command `smoke_test.py` closure of `3.1`) — Design & implement Layer 4 (`src/roi.py`, `configs/roi/`): lightweight JSON polygon ROI + automatic `G x G` spatial flow direction grid + parked-vehicle filter.
+- **Target Scope:** `src/roi.py`, `configs/roi/`
+- **DoD:** ROI membership & expected flow angle difference verified on `data/dev/` + `python smoke_test.py`.
 
 ## Ready-to-Paste Next Session Prompt
-> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_mur.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@mur`. Start Task `3.1` (`src/kinematics.py`) strictly within its Scope and Red Lines (data/dev/ only, device=auto, lean readable code), and let me run verification commands manually."*
+> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_mur.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@mur`. Close `3.1` after I run `smoke_test.py`, then let's discuss and design Task `4.1` (`src/roi.py` — short and readable code, manual command execution)."*

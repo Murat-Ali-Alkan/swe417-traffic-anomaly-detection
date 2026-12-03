@@ -19,6 +19,7 @@ from typing import Any
 import pandas as pd
 import torch
 from ultralytics import YOLO
+from ultralytics.cfg import DEFAULT_CFG_DICT
 from ultralytics.trackers.basetrack import BaseTrack
 import yaml
 
@@ -126,6 +127,11 @@ def detect_and_track_video(
     # Video bazlı tracker durum ve ID sıfırlaması (sızıntıyı önler)
     model.predictor = None
     BaseTrack.reset_id()
+    precision_kw = (
+        {"quantize": 16 if use_half else None}
+        if "quantize" in DEFAULT_CFG_DICT
+        else {"half": use_half}
+    )
 
     rows: list[dict[str, Any]] = []
     for frame_idx, timestamp_sec, dt, frame in iter_clean_frames(
@@ -143,8 +149,8 @@ def detect_and_track_video(
             tracker=cfg["tracker"],
             persist=True,
             device=resolved_device,
-            half=use_half,
             verbose=False,
+            **precision_kw,
         )
         boxes = results[0].boxes if results else None
         if boxes is None or boxes.id is None or len(boxes) == 0:

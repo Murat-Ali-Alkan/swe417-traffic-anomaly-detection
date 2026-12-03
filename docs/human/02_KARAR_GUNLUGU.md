@@ -27,7 +27,7 @@
 ---
 
 ### Karar 004 — Faz 2A Dedektör & NMS Seçimi: `yolo26m.pt @ imgsz=960` (`nms=None, iou=0.70`)
-- **Tarih:** 2026-11-22 | **Sorumlu:** `@mur` | **Durum:** `Aktif`
+- **Tarih:** 2026-11-22 | **Sorumlu:** `@mur` | **Durum:** `Aktif (Kilit: Karar 007)`
 - **Karar:** `data/dev/` (4.271 temiz kare, RTX 3050 Ti FP16) benchmark sonucuna göre dedektör **`yolo26m.pt @ imgsz=960, iou=0.70, nms=None`** olarak seçildi (`configs/default.yaml` kilidi Faz 2C'de kazanan tracker ile birlikte yapılacak). `agnostic_nms=True` Faz 2B tracker benchmark'ında doğrulanacak.
 - **Gerekçe & Elenen Alternatifler:** `yolo26s @ 640`'a kıyasla yalnızca `166 MB` VRAM (`%4`) ve `34.3 FPS` ile gece tespitinde `+%43.2`, motosiklet tespitinde `2.77×` artış ve en düşük sınıf titremesi (`%28.9`) sağladı. `nms=False` (`end2end=True`) modu aynı araç üzerinde 6'ya kadar sahte çift kutu ürettiği için (`dev_03_nearmiss`'te `14 → 912`) elendi.
 
@@ -44,3 +44,17 @@
 - **Tarih:** 2026-12-03 | **Sorumlu:** `@mur` / `Ortak` | **Durum:** `Aktif`
 - **Karar:** Agent hafızası İngilizce `docs/agent/` altında, insan ekip panosu Türkçe `docs/human/` altında tutulur; her geliştirici yalnızca kendi `docs/agent/handoffs/HANDOFF_<handle>.md` dosyasını günceller. Ortak `src/`, `configs/`, `docs/` dosyalarında feature branch (`feat/<handle>/<slug>`) + PR kullanılır; `colab-notebooks/` ve `experiments/` için opsiyonel `_<handle>` / `_shared/` isimlendirmesi etkindir. Multi-agent `work_orders/` şimdilik kapalıdır; mevcut akademik/faz/sunum/onboarding belgeleri yerinde korunmuştur.
 - **Gerekçe & Elenen Alternatifler:** 3 kişinin paralel çalışırken `.ipynb` JSON çatışması, ortak doküman ezilmesi ve agent bağlam şişmesi yaşamasını engellemek için sıfır çakışmalı handoff + Scope kilit düzeni benimsendi.
+
+---
+
+### Karar 007 — Faz 2B–2C Tracker & NMS Kilidi: `bytetrack.yaml` + `agnostic_nms=True` (Sabit CCTV `gmc=none`)
+- **Tarih:** 2026-12-03 | **Sorumlu:** `@mur` | **Durum:** `Aktif`
+- **Karar:** `configs/default.yaml` ve `src/detect_track.py` içinde **`yolo26m.pt @ imgsz=960, conf=0.20, iou=0.70, agnostic_nms=True`** + **`bytetrack.yaml`** kilitlendi; `half` deprecation uyarı spam'i için `quantize` kullanıldı.
+- **Gerekçe & Elenen Alternatifler:** 6 yerleşik Ultralytics tracker (`tracktrack`, `bytetrack`, `botsort`, `ocsort`, `deepocsort`, `fasttrack`) + ablasyon + adil finalist turu (`data/dev/`, 4.271 temiz kare) sonucunda: (1) `agnostic_nms=True` 347 `car+truck` ikiz kutusunu sıfırlayıp medyan izi `21 → 90` kareye çıkardı ve `14/14` near-miss örtüşmesini korudu; (2) varsayılan `tracktrack.yaml` (`new_track_thresh=0.70`) tespitlerin `%30.5`'ini düşürdü, eşitlenmiş `tracktrack_fair` ise `411` kopma ve `0/14` near-miss ile elendi; (3) `gmc_method: none` sabit CCTV'de `+%36–38` hız kazandırdı; (4) `bytetrack` (`35.50 E2E FPS`, `241` kopma, `%33.3` olay sonrası koruma, sıfır özel YAML) `ocsort_byte`'ı (`33.29 FPS`, `243` kopma, `%31.1`) geride bıraktı.
+
+---
+
+### Karar 008 — Faz 3 Kinematik Tasarımı: Adaptif Zaman Penceresi, Perspektifsiz İvme (`d(v_norm)/dt`), `rel_speed_drop` & Kenar Koruması
+- **Tarih:** 2026-12-03 | **Sorumlu:** `@mur` | **Durum:** `Aktif`
+- **Karar:** `src/kinematics.py` içinde zemin temas noktası `(x_c, y2 - 0.10*h)`, `<= 0.35 sn` kısa boşluklarda eşit aralıklı `frame_idx` ızgarasında `np.interp` (uzun kopmalarda `segment_id` bölme), saniye bazlı adaptif `median_filter(..., mode="nearest")` (`~0.16 sn`) + `savgol_filter` (`0.60 sn` hareket, `1.00 sn` sakin ölçek), **doğrudan `d(speed_norm)/dt` boylamasına ivme**, kamera açısından bağımsız boyutsuz **`rel_speed_drop`** (`0.60 sn`), kenar kırpma (`border_margin_px: 12` + `half_w` genişletme) / segment giriş-çıkış koruması (`accel_valid`) ve yumuşak `class_scale_factors` (`car: 1.0, motorcycle: 0.65, truck: 1.35, bus: 1.50`) benimsendi.
+- **Gerekçe & Elenen Alternatifler:** `dev_01_normal` üzerinde yapılan tanı deneyi (`experiments/phase3_kinematics_diagnostics.py`), eski `a_px / eff_scale` hesabındaki sahte sert frenlerin `%84.3`'ünün arkadan uzaklaşan araçların perspektif küçülmesinden ($\dot{s} < 0$), `%21.5`'inin ekran kenarı/giriş kırpılmasından kaynaklandığını kanıtladı. Nihai `d(speed_norm)/dt` + sakin ölçek (`1.0 sn`) + kenar maskesi + `rel_speed_drop` ile `dev_01_normal` bileşik sert freni **`0` kare (`0/87` araç)** olurken `dev_05_decel` gerçek ani freni (**`14` kare, yalnızca gümüş pikap `#77`, `-3.21 bl/s²`**) eksiksiz korundu.

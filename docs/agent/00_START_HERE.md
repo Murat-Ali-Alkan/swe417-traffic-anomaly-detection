@@ -31,7 +31,7 @@
 | — | `docs/phases/phase2-detect-track/` | **Phase 2 work** — `design.md`, `benchmark-report.md` |
 | — | `docs/dataset/test_25_ground_truth.md` | **Phase 7 ONLY** — sealed 25 test videos GT table (DO NOT use for tuning) |
 | — | `docs/accident-metric-design-notes.md` | **Phase 7 metric design** — Gaussian temporal/spatial metric notes |
-| — | `docs/notebooks/` | **Demo notebook work** — visual guides for the 3 `.ipynb` notebooks |
+| — | `docs/notebooks/` | **Demo notebook work** — visual guides for the demo `.ipynb` notebooks |
 | — | `docs/midterm-presentation-summary.md`, `docs/team-onboarding.md`, `docs/paper-reading-guide.md` | **Presentation/onboarding only** — human-facing references |
 | — | `docs/agent/plans/*.md` | **Only when executing that specific plan** |
 | — | `docs/agent/archive/*.md` | **Never auto-read** — search (`grep`) only when history is needed |

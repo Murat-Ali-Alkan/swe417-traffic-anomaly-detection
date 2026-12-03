@@ -11,7 +11,7 @@
    - `colab-notebooks/` — Interactive visual demo / Colab `.ipynb` notebooks only.
 4. **Notebook Output Hygiene (`Clear All Outputs`):** ALWAYS run **Clear All Outputs** on every modified `.ipynb` notebook before committing or pushing so embedded plots/frames never bloat Git history.
 5. **Runtime Deduplication Without Video Destruction:** Never rewrite or shorten original `.mp4` files to remove frozen frames. Always read videos through `src/preprocess.py` (`iter_clean_frames`, `duplicate_diff_thresh: 0.02`) and propagate real `dt`.
-6. **Two-Tier Vehicle Class Contract & Standard NMS:** Keep motorized vehicle scope `[2, 3, 5, 7]` (`car, motorcycle, bus, truck`), grouped under `entity_group = "vehicle"` with majority-voted `dominant_class`. Do NOT enable `nms=False` (`end2end=True`) on YOLO26 (causes duplicate box explosion on overlaps); use `nms=None, iou=0.70` (plus `agnostic_nms=True` under Phase 2B validation).
+6. **Two-Tier Vehicle Class Contract & Standard NMS:** Keep motorized vehicle scope `[2, 3, 5, 7]` (`car, motorcycle, bus, truck`), grouped under `entity_group = "vehicle"` with majority-voted `dominant_class`. Do NOT enable `nms=False` (`end2end=True`) on YOLO26 (causes duplicate box explosion on overlaps); use locked `nms=None, iou=0.70, agnostic_nms=True` + `bytetrack.yaml`.
 7. **Preserve Stopped Accident Tracks:** Never apply full entry-to-exit ROI trajectory cropping that deletes tracks stopping inside the intersection (crashed vehicles stop mid-intersection).
 8. **Video Selection Floor (if adding/replacing clips):** Fixed CCTV camera only (no dashcam/handheld), continuous single angle (no montages/slow-mo replays), `>= 512x512` resolution, `>= 15.0s` duration, and `0` overlap between `data/dev/` and `data/test_25/`.
 

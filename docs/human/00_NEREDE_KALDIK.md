@@ -10,7 +10,7 @@
 ## Ekip Özeti (Tek Bakışta)
 | Geliştirici | Son Tamamlanan | Aktif Odak / Sıradaki Adım | Handoff |
 |---|---|---|---|
-| `@mur` | Faz 2B tracker benchmark (6 aday + adil finalist turu) & Faz 2C `src/detect_track.py` + `configs/default.yaml` kilidi | `feat/mur/phase2b-tracker-benchmark` PR → Faz 3 kinematik (`3.1`) | [HANDOFF_mur.md](../agent/handoffs/HANDOFF_mur.md) |
+| `@mur` | Faz 2B–2C & Faz 3 `src/kinematics.py` + `04_phase3_kinematics_demo.ipynb` (`dev_01`: 0 sahte fren, `dev_05`: `#77` tam isabet) | `smoke_test.py` ile `3.1` kapanışı → Faz 4 ROI (`4.1`) | [HANDOFF_mur.md](../agent/handoffs/HANDOFF_mur.md) |
 | `@cey` | Ekip handoff yuvası hazırlandı | Yerel `.agent-me` (`cey`) + `smoke_test.py` → `04_TASK_BOARD.md`'den görev üstlenme | [HANDOFF_cey.md](../agent/handoffs/HANDOFF_cey.md) |
 | `@sud` | Ekip handoff yuvası hazırlandı | Yerel `.agent-me` (`sud`) + `smoke_test.py` → `04_TASK_BOARD.md`'den görev üstlenme | [HANDOFF_sud.md](../agent/handoffs/HANDOFF_sud.md) |
 

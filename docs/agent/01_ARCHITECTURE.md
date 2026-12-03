@@ -9,12 +9,16 @@
 ├── AGENTS.md                           # Agent entrypoint & boot read order
 ├── README.md                           # Human project overview & quick setup
 ├── configs/
-│   └── default.yaml                    # Central config (detector, classes, tracker, preprocess)
+│   └── default.yaml                    # Central config (detector, classes, tracker, preprocess, kinematics)
 ├── src/                                # Production-only verified pipeline modules
 │   ├── __init__.py
-│   └── preprocess.py                   # Layer 0: video hygiene & runtime frozen-frame filter
+│   ├── preprocess.py                   # Layer 0: video hygiene & runtime frozen-frame filter
+│   ├── detect_track.py                 # Layer 1-2: YOLO26m@960 + ByteTrack + two-tier classes
+│   └── kinematics.py                   # Layer 3: ground proxy, interp, median + Savitzky-Golay
 ├── experiments/                        # Local .py benchmarks & ablation scripts (non-prod)
-│   └── phase2a_detector_benchmark.py   # Phase 2A YOLO26s/m x 640/960 & NMS benchmark
+│   ├── phase2a_detector_benchmark.py   # Phase 2A YOLO26s/m x 640/960 & NMS benchmark
+│   ├── phase2b_tracker_benchmark.py    # Phase 2B 6-tracker sweep, ablations & fair finalists
+│   └── phase3_kinematics_diagnostics.py # Phase 3 A/B/C false-braking x-ray diagnostics
 ├── colab-notebooks/                    # Visual demos & Colab notebooks (Clear All Outputs!)
 ├── data/
 │   ├── dev/                            # 6 fixed-CCTV dev clips (ALL tuning/benchmarks here)
@@ -42,17 +46,20 @@
   - `inspect_video(...)`: validates course floor (`>= 512x512`, `>= 15.0s`, valid FPS) and measures frozen-frame ratio.
   - `iter_clean_frames(...)`: memory-friendly generator skipping frozen CCTV frames via `cv2.absdiff < 0.02` (calibrated on `data/dev/`) without modifying `.mp4` files; yields `(frame_idx, timestamp_sec, dt, frame)` with real `dt`.
   - CLI entrypoint (`python -m src.preprocess --dir data/dev --check-duplicates`).
-- **`src/detect_track.py` (Layer 1–2 — Phase 2C):**
+- **`src/detect_track.py` (Layer 1–2 — Verified):**
   - `load_detect_track_config(...)`, `resolve_device(...)`, `assign_dominant_classes(...)`, `detect_and_track_video(...) -> pd.DataFrame`.
   - Streams `iter_clean_frames` through locked `yolo26m.pt @ imgsz=960, conf=0.20, iou=0.70, agnostic_nms=True` + `bytetrack.yaml` with per-video state/ID reset and two-tier vehicle classes (`entity_group="vehicle"` + majority-voted `dominant_class`).
   - CLI entrypoint (`python -m src.detect_track --video data/dev/<clip>.mp4 [--save-csv ...]`).
-- **`configs/default.yaml` (Central Config — Locked through Phase 2C):**
-  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), and `preprocess` blocks.
+- **`src/kinematics.py` (Layer 3 — Phase 3, `REVIEW`):**
+  - `load_kinematics_config(...)`, `estimate_fps(...)`, `compute_kinematics(tracks_df, ..., frame_size=None) -> pd.DataFrame`.
+  - Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, uniform-grid short-gap interpolation (`<= 0.35s`) with long-gap segment splitting, edge-preserving `median_filter` + `savgol_filter` (`0.60s` motion, `1.00s` scale), perspective-free longitudinal acceleration `d(speed_norm)/dt`, dimensionless `rel_speed_drop`, and border/warmup mask (`is_border_clipped`, `accel_valid`).
+  - CLI entrypoint (`python -m src.kinematics --tracks-csv outputs/<clip>_tracks.csv --video data/dev/<clip>.mp4 [--save-csv ...]`).
+- **`configs/default.yaml` (Central Config — Locked through Phase 3):**
+  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), `preprocess`, and `kinematics` blocks.
 - **`experiments/phase2a_detector_benchmark.py` & `experiments/phase2b_tracker_benchmark.py` (Non-Prod Benchmarks):**
   - Phase 2A detector/NMS sweep and Phase 2B 6-tracker sweep + `agnostic_nms` / `gmc=none` / `--fair-finalists` ablations on `data/dev/`.
 
 ### Planned (`src/`)
-- **`src/kinematics.py` (Layer 3, Phase 3):** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short occlusion gap interpolation (`<= 5–8` frames), 5-frame median + `scipy.signal.savgol_filter` (`deriv=0/1/2`), and bbox scale normalization (`s = sqrt(w*h)` → `body-lengths/s`, `body-lengths/s^2`).
 - **`src/roi.py` (Layer 4, Phase 4):** Hybrid JSON polygon ROI (OpenCV) + automatic `G x G` spatial flow direction grid + parked-vehicle filter.
 - **`src/anomalies.py` (Layer 5, Phases 5–6):**
   - Single-vehicle (`5A`): `wrong_way` (cosine angle `< -0.5` + persistence + majority vote) and `sudden_decel` (moving precondition + scale-normalized negative longitudinal acceleration + relative speed drop).

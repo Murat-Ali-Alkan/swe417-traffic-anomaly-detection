@@ -54,9 +54,18 @@
   ```powershell
   python -m src.preprocess --dir data/dev --check-duplicates
   ```
-- **Faz 2A Dedektör Benchmark Scripti (`data/dev/`):**
+- **Faz 2A & 2B Benchmark Scriptleri (`data/dev/`):**
   ```powershell
   python experiments/phase2a_detector_benchmark.py
+  python experiments/phase2b_tracker_benchmark.py
+  ```
+- **Katman 1–2 Tespit & Takip (`src.detect_track`):**
+  ```powershell
+  python -m src.detect_track --video data/dev/dev_04_wrongway.mp4 --save-csv outputs/dev_04_tracks.csv
+  ```
+- **Katman 3 Kinematik (`src.kinematics`):**
+  ```powershell
+  python -m src.kinematics --tracks-csv outputs/dev_04_tracks.csv --save-csv outputs/dev_04_kinematics.csv
   ```
 
 ## 3. Günlük Ekip Ritmi & Çakışma Kuralları

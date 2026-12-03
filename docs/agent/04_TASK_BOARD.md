@@ -1,6 +1,6 @@
-# Shared Active Task Board — Phase 2B–2C to Phase 7
+# Shared Active Task Board — Phase 3 to Phase 7
 
-> **SSOT Rule:** Contains **ACTIVE & UPCOMING tasks only** across `@mur`, `@cey`, and `@sud`. Completed Phase 0–2A history lives in `docs/agent/archive/faz0-2a_summary.md` and `docs/agent/archive/legacy/roadmap.md`.
+> **SSOT Rule:** Contains **ACTIVE & UPCOMING tasks only** across `@mur`, `@cey`, and `@sud`. Completed history lives in `docs/agent/archive/faz0-2a_summary.md`, `docs/agent/archive/faz2bc_summary.md`, and `docs/agent/archive/legacy/roadmap.md`.
 > **Statuses:** `TODO` | `IN_PROGRESS` | `REVIEW` | `BLOCKED` | `DONE`
 > **Edit Rule:** Pull latest `main` before editing; update only your own rows unless coordinating a shared milestone.
 
@@ -8,19 +8,16 @@
 
 | ID | Task | Owner (`@dev`) | Branch | Scope (Locked Paths) | Status | DoD / Gate |
 |---|---|---|---|---|---|---|
-| **0.D** | Initialize team docs architecture (`!teamdocs-init`) & merge to `main` | `@mur` | `main` *(PR #1 merged)* | `—` *(unlocked)* | `DONE` | Merged to `main` (`fed3eab`); all line caps met, 0 broken links, 0 hardcoded paths |
-| **2B.1** | Phase 2B tracker benchmark (`ByteTrack` vs `TrackTrack` vs `BoT-SORT` + `OC-SORT`/`DeepOCSORT`/`FastTrack` & `agnostic_nms=True`) with `yolo26m @ 960` on `data/dev/` | `@mur` | `feat/mur/phase2b-tracker-benchmark` | `experiments/phase2b_tracker_benchmark.py`, `docs/phases/phase2-detect-track/benchmark-report.md` | `DONE` | Winner approved: `bytetrack.yaml` + `agnostic_nms=True` (`35.50 E2E FPS`, `14/14` near-miss, `0` twin boxes) |
-| **2C.1** | Phase 2C production `src/detect_track.py` (two-tier `entity_group` + `dominant_class`) & lock `configs/default.yaml` (`imgsz: 960`, `agnostic_nms: true`, `bytetrack.yaml`) | `@mur` | `feat/mur/phase2b-tracker-benchmark` | `src/detect_track.py`, `configs/default.yaml` | `DONE` | Verified `dev_04_wrongway.mp4` (`16,731` rows, `95` IDs, 12-col CSV) + `smoke_test.py` passed |
-| **3.1** | Phase 3 trajectory smoothing & scale-normalized kinematics (`ground-contact proxy`, `<=5–8` frame interp, 5-frame median + Savitzky-Golay, `sqrt(w*h)`) | `unassigned` | `—` | `src/kinematics.py`, `docs/phases/phase3-kinematics/` | `TODO` | Noise-free velocity & longitudinal accel plots on `data/dev/` |
+| **3.1** | Phase 3 trajectory smoothing & scale-normalized kinematics (`ground-contact proxy`, `<= 0.35s` interp, `median_filter` + `savgol_filter`, `d(v_norm)/dt`, `rel_speed_drop`, border mask) | `@mur` | `feat/mur/phase2b-tracker-benchmark` | `src/kinematics.py`, `configs/default.yaml`, `colab-notebooks/04_phase3_kinematics_demo.ipynb` | `REVIEW` | Dev verified (`dev_01_normal`: `0` composite FP; `dev_05_decel`: `14` frames `#77`); run `smoke_test.py` to close `DONE` |
 | **4.1** | Phase 4 hybrid JSON polygon ROI & `G x G` spatial flow direction grid + parked-vehicle filter | `unassigned` | `—` | `src/roi.py`, `configs/roi/` | `TODO` | ROI membership & expected flow angle diff verified on `data/dev/` |
 | **5.1** | Phase 5 single-vehicle anomalies: `wrong_way` (cosine `< -0.5` + persistence + majority vote) & `sudden_decel` | `unassigned` | `—` | `src/anomalies.py` | `TODO` | Minimal FP on `dev_01_normal`; accurate timestamps on `dev_04_wrongway` & `dev_05_decel` |
 | **6.1** | Phase 6 pairwise anomalies (`near_miss`, `collision`) + local `Farnebäck Optical Flow` & local OSD + unified event schema | `unassigned` | `—` | `src/anomalies.py`, `configs/default.yaml` | `TODO` | All 4 anomaly classes emitted in unified JSON/CSV schema on `data/dev/` |
 | **7.1** | Phase 7 one-shot evaluation on sealed `data/test_25/` (`ground_truth.csv`), PR-AUC/F1/FAR/Gaussian `T`/`S`/FPS & annotated demo videos | `unassigned` | `—` | `src/eval.py`, `docs/phases/phase7-eval/` | `TODO` | `⛔ User Approval before touching data/test_25/`; full metrics + error analysis |
 
-## Active Phase Checklist — Phase 2B & 2C (Detect + Track Lock)
-- [x] **2B.1 (`@mur`):** Benchmarked all 6 built-in Ultralytics trackers (`tracktrack`, `bytetrack`, `botsort`, `ocsort`, `deepocsort`, `fasttrack`) + `agnostic_nms=True`, `gmc_method=none`, and Fair Finalist Round (`bytetrack` vs `ocsort_byte` vs `tracktrack_fair`) on `data/dev/` with `yolo26m.pt @ 960`.
-- [x] **2B.1 Report:** Documented full comparison tables, ablations, and recommendation in `docs/phases/phase2-detect-track/benchmark-report.md` (Sections 5–8) + `colab-notebooks/03_phase2b_tracker_finalists_demo.ipynb`.
-- [x] **2C.1 (`@mur`):** Locked `imgsz: 960`, `agnostic_nms: true`, `bytetrack.yaml` in `configs/default.yaml`, implemented lean `src/detect_track.py`, and passed DoD checks (`dev_04_wrongway.mp4` + `smoke_test.py`).
+## Active Phase Checklist — Phase 3 (Layer 3: Kinematics)
+- [x] **3.1 Code & Config (`@mur`):** Added `kinematics:` block (`savgol=0.60s`, `scale=1.00s`, `speed_drop=0.60s`, `border_margin_px=12`) to `configs/default.yaml` and implemented `src/kinematics.py` with perspective-free `d(speed_norm)/dt`, `rel_speed_drop`, and `accel_valid` mask.
+- [x] **3.1 Visual Demo & Dev Check (`@mur`):** Verified on `data/dev/` (`dev_01_normal`: `0` composite false braking; `dev_05_decel`: `14` frames on `#77` only; `dev_04_wrongway`: `1,029 -> 94` raw / `19` composite) + visual MP4 review via `04_phase3_kinematics_demo.ipynb` (Clear All Outputs done).
+- [ ] **3.1 Final DoD Close (`@mur`):** Run `python smoke_test.py` to flip `3.1` from `REVIEW` to `DONE`, then start `4.1` (`src/roi.py`).
 
 ## Upcoming Phases Summary (Phases 3–7 — Detailed Criteria)
 - [ ] **3.1 (Layer 3 — Kinematics):** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short occlusion gap interpolation, Savitzky-Golay `deriv=0/1/2`, `body-lengths/s` & `body-lengths/s^2`; review class scale factor (`motorcycle` vs `bus/truck`).
