@@ -1,13 +1,14 @@
-# SWE 417 - Project-9: Varsayılan Konfigürasyon (Faz 0)
-# Referans: Proje/Codes/docs/tools-and-reasons.md, roadmap.md & phases/phase1-preprocess/design.md
+# SWE 417 - Project-9: Varsayılan Konfigürasyon (Faz 2C Kilitli)
+# Referans: docs/tools-and-reasons.md, docs/phases/phase1-preprocess/design.md & docs/phases/phase2-detect-track/design.md
 
 detector:
   model: "yolo26m.pt"
-  imgsz: 640
+  imgsz: 960
   conf: 0.20
   iou: 0.70
-  half: true      # yalnızca CUDA'da kullanılır; CPU/MPS'de otomatik False olur
-  device: "auto"  # "auto": cuda -> mps -> cpu; istenirse elle "cuda" veya "cpu" yazılabilir
+  agnostic_nms: true  # aynı araç üzerindeki sahte car+truck ikiz kutularını temizler (Faz 2A bulgusu)
+  half: true          # yalnızca CUDA'da kullanılır; CPU/MPS'de otomatik False olur
+  device: "auto"      # "auto": cuda -> mps -> cpu; istenirse elle "cuda" veya "cpu" yazılabilir
 
 classes:
   # MS COCO motorlu araç sınıfları: car=2, motorcycle=3, bus=5, truck=7

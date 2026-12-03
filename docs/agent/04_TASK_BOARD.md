@@ -9,8 +9,8 @@
 | ID | Task | Owner (`@dev`) | Branch | Scope (Locked Paths) | Status | DoD / Gate |
 |---|---|---|---|---|---|---|
 | **0.D** | Initialize team docs architecture (`!teamdocs-init`) & merge to `main` | `@mur` | `chore/teamdocs-setup` | `AGENTS.md`, `.gitignore`, `docs/agent/`, `docs/human/`, `README.md` | `REVIEW` | All line caps met, 0 broken links, 0 hardcoded paths |
-| **2B.1** | Phase 2B tracker benchmark (`ByteTrack` vs `TrackTrack` vs `BoT-SORT` + `agnostic_nms=True`) with `yolo26m @ 960` on `data/dev/` | `unassigned` | `—` | `experiments/phase2b_tracker_benchmark*.py`, `docs/phases/phase2-detect-track/` | `TODO` | ID-switch, overlap ID retention, fragmentation measured on `data/dev/` |
-| **2C.1** | Phase 2C production `src/detect_track.py` (two-tier `entity_group` + `dominant_class`) & lock `configs/default.yaml` (`imgsz: 960` + winning tracker) | `unassigned` | `—` | `src/detect_track.py`, `configs/default.yaml` | `TODO` | `⛔ Approval on 2B winner`; clean `(frame_idx, t, track_id, bbox, conf, entity_group, dominant_class)` stream on `data/dev/` |
+| **2B.1** | Phase 2B tracker benchmark (`ByteTrack` vs `TrackTrack` vs `BoT-SORT` + `agnostic_nms=True`) with `yolo26m @ 960` on `data/dev/` | `@cey` | `feat/cey/from-2c-on` | `experiments/phase2b_tracker_benchmark*.py`, `docs/phases/phase2-detect-track/` | `DONE` | Skipped per team decision — default `bytetrack.yaml` selected |
+| **2C.1** | Phase 2C production `src/detect_track.py` (two-tier `entity_group` + `dominant_class`) & lock `configs/default.yaml` (`imgsz: 960`, `agnostic_nms: true`, `bytetrack.yaml`) | `@cey` | `feat/cey/from-2c-on` | `src/detect_track.py`, `configs/default.yaml` | `DONE` | Verified on `data/dev/dev_02_collision.mp4` (`yolo26s@640` & `yolo26m@960`); 12-column CSV + `smoke_test.py` passed |
 | **3.1** | Phase 3 trajectory smoothing & scale-normalized kinematics (`ground-contact proxy`, `<=5–8` frame interp, 5-frame median + Savitzky-Golay, `sqrt(w*h)`) | `unassigned` | `—` | `src/kinematics.py`, `docs/phases/phase3-kinematics/` | `TODO` | Noise-free velocity & longitudinal accel plots on `data/dev/` |
 | **4.1** | Phase 4 hybrid JSON polygon ROI & `G x G` spatial flow direction grid + parked-vehicle filter | `unassigned` | `—` | `src/roi.py`, `configs/roi/` | `TODO` | ROI membership & expected flow angle diff verified on `data/dev/` |
 | **5.1** | Phase 5 single-vehicle anomalies: `wrong_way` (cosine `< -0.5` + persistence + majority vote) & `sudden_decel` | `unassigned` | `—` | `src/anomalies.py` | `TODO` | Minimal FP on `dev_01_normal`; accurate timestamps on `dev_04_wrongway` & `dev_05_decel` |
@@ -18,9 +18,8 @@
 | **7.1** | Phase 7 one-shot evaluation on sealed `data/test_25/` (`ground_truth.csv`), PR-AUC/F1/FAR/Gaussian `T`/`S`/FPS & annotated demo videos | `unassigned` | `—` | `src/eval.py`, `docs/phases/phase7-eval/` | `TODO` | `⛔ User Approval before touching data/test_25/`; full metrics + error analysis |
 
 ## Active Phase Checklist — Phase 2B & 2C (Detect + Track Lock)
-- [ ] **2B.1 (`unassigned`):** Run `ByteTrack` (`bytetrack.yaml`), `TrackTrack` (`tracktrack.yaml`), and `BoT-SORT` (`botsort.yaml`) side-by-side on `data/dev/` using `yolo26m.pt @ imgsz=960, iou=0.70, nms=None`; also verify `agnostic_nms=True` (zeroes `car+truck` twin boxes) does not hurt close-vehicle collision recall.
-- [ ] **2B.1 Report:** Document comparison metrics (ID switches, simultaneous ID retention during collision/near-miss overlap, track fragmentation, FPS) under `docs/phases/phase2-detect-track/`.
-- [ ] **2C.1 (`unassigned`):** After team approval of winning tracker, lock `detector.imgsz: 960` and `tracker.candidate` in `configs/default.yaml`, implement `src/detect_track.py` with `entity_group="vehicle"` + majority-voted `dominant_class`, and pass DoD checks.
+- [x] **2B.1 (`@cey`):** Skipped per team decision — default `ByteTrack` (`bytetrack.yaml`) selected with `yolo26m.pt @ imgsz=960, iou=0.70, nms=None, agnostic_nms=True`.
+- [x] **2C.1 (`@cey`):** Locked `detector.imgsz: 960`, `detector.agnostic_nms: true`, and `tracker.candidate: "bytetrack.yaml"` in `configs/default.yaml`, implemented `src/detect_track.py` with `entity_group="vehicle"` + majority-voted `dominant_class`, and passed DoD checks on `data/dev/`.
 
 ## Upcoming Phases Summary (Phases 3–7 — Detailed Criteria)
 - [ ] **3.1 (Layer 3 — Kinematics):** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short occlusion gap interpolation, Savitzky-Golay `deriv=0/1/2`, `body-lengths/s` & `body-lengths/s^2`; review class scale factor (`motorcycle` vs `bus/truck`).
