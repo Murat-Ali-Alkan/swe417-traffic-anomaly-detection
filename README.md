@@ -9,12 +9,17 @@
 
 ## Proje Dokümantasyonu (`docs/`)
 
-Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
+Projenin tüm teknik kararlarını, ekip panosunu ve adım adım uygulama planını `docs/` klasöründe bulabilirsiniz:
+- **[docs/human/00_NEREDE_KALDIK.md](docs/human/00_NEREDE_KALDIK.md)** — Ekip üyelerinin 1 dakikada son durumu, aktif fazı ve kimin ne üzerinde çalıştığını görebileceği tek sayfalık ortak pano.
+- **[docs/human/01_PROJE_TASARIMI.md](docs/human/01_PROJE_TASARIMI.md)** — Ortak proje vizyonu, 4 hedef anomali ve katmanlı sistem akışı.
+- **[docs/human/02_KARAR_GUNLUGU.md](docs/human/02_KARAR_GUNLUGU.md)** — Mimari ve tasarım karar günlüğü ("kim, ne zaman, neden seçti?").
+- **[docs/human/03_KURULUM_VE_CALISTIRMA.md](docs/human/03_KURULUM_VE_CALISTIRMA.md)** — Yeni bilgisayarda 5 dakikalık kurulum, yerel `.agent-me` ayarı ve günlük ekip ritmi.
+- **[docs/agent/04_TASK_BOARD.md](docs/agent/04_TASK_BOARD.md)** — Aktif fazlar (Faz 2B–7) için ortak görev, branch ve `Scope` kilit panosu *(Faz 0–2A arşivi: [docs/agent/archive/legacy/roadmap.md](docs/agent/archive/legacy/roadmap.md))*.
+- **[AGENTS.md](AGENTS.md)** & **[docs/agent/00_START_HERE.md](docs/agent/00_START_HERE.md)** — AI agent'lar için İngilizce giriş noktası, ekip listesi (`@mur`, `@cey`, `@sud`) ve kişi bazlı çakışmasız handoff yönlendiricisi.
 - **[docs/team-onboarding.md](docs/team-onboarding.md)** — Projeye yeni katılan/henüz bakamamış ekip arkadaşları için 10 dakikalık hızlı başlangıç, dosya rehberi ve sunum soru-cevap kılavuzu.
 - **[docs/paper-reading-guide.md](docs/paper-reading-guide.md)** — 4 akademik makalede (54 sayfa) kaybolmadan yalnızca projeyi ilgilendiren ~14 kritik sayfayı okuma rehberi (kesin PDF sayfa/bölüm/tablo haritası).
 - **[docs/midterm-presentation-summary.md](docs/midterm-presentation-summary.md)** — Ara sunuma kadar tamamlanan Faz 0–1–2A özeti, makale analizi, deneysel kararlar ve hazır 7 sunum görselinin haritası.
 - **[docs/tools-and-reasons.md](docs/tools-and-reasons.md)** — İncelenen 4 akademik makalenin özeti, seçilen araçlar (`YOLO26`, `ByteTrack`/`TrackTrack`, lokal `Farnebäck Optical Flow`, `Savitzky-Golay` vb.) ve teknik gerekçeleri.
-- **[docs/roadmap.md](docs/roadmap.md)** — Faz 0'dan Faz 7'ye kadar gerekçeli uygulama yol haritası ve ilerleme takibi.
 - **[docs/dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md)** — Mühürlü 25 test videosunun olay etiketleri, başlangıç–bitiş zaman aralıkları, teknik ölçümleri ve dağılım özeti.
 - **[docs/phases/phase1-preprocess/](docs/phases/phase1-preprocess/)** — Katman 0 (`src/preprocess.py`) tasarım gerekçeleri ([design.md](docs/phases/phase1-preprocess/design.md)), görsel kod anlatımı ([code-walkthrough.md](docs/phases/phase1-preprocess/code-walkthrough.md)) ve `data/dev/` eşik kalibrasyon raporu ([report.md](docs/phases/phase1-preprocess/report.md)).
 - **[docs/phases/phase2-detect-track/](docs/phases/phase2-detect-track/)** — Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü ([design.md](docs/phases/phase2-detect-track/design.md)) ve Aşama 2A dedektör/NMS deney raporu ([benchmark-report.md](docs/phases/phase2-detect-track/benchmark-report.md)).
@@ -26,12 +31,14 @@ Projenin tüm teknik kararlarını ve adım adım uygulama planını `docs/` kla
 
 ```text
 Codes/
+├── AGENTS.md                       # AI agent'lar için kısa giriş ve okuma sırası
 ├── docs/
+│   ├── agent/                      # İngilizce agent SSOT (00_START_HERE, 04_TASK_BOARD, handoffs/, archive/)
+│   ├── human/                      # Türkçe ekip panosu (00_NEREDE_KALDIK, tasarım, karar günlüğü, kurulum)
 │   ├── team-onboarding.md          # Yeni ekip arkadaşları için 10 dk hızlı başlangıç & soru-cevap
 │   ├── paper-reading-guide.md      # 4 makale için sayfa/bölüm bazlı hedef okuma rehberi
 │   ├── midterm-presentation-summary.md # Ara sunum özeti (Faz 0–1–2A) & 7 görsel haritası
 │   ├── tools-and-reasons.md        # Araç seçimi, makale analizi ve mimari gerekçeler
-│   ├── roadmap.md                  # Faz 0–7 arası adım adım uygulama yol haritası
 │   ├── dataset/
 │   │   └── test_25_ground_truth.md # 25 test videosu olay etiketleri ve zaman aralıkları
 │   ├── notebooks/                  # 3 .ipynb defterinin görsel & giriş seviyesi anlatım rehberleri
@@ -62,8 +69,9 @@ Codes/
 ## Temel Dosyalar ve Klasörler Ne İşe Yarar?
 
 ### 1) `docs/` — Projenin Beyni (Kararlar & Yol Haritası)
+- **[human/00_NEREDE_KALDIK.md](docs/human/00_NEREDE_KALDIK.md)** & **[human/02_KARAR_GUNLUGU.md](docs/human/02_KARAR_GUNLUGU.md):** Ortak ekip panosu ve kronolojik mimari karar günlüğü.
+- **[agent/04_TASK_BOARD.md](docs/agent/04_TASK_BOARD.md):** Aktif fazlar (Faz 2B–7), görev sahipleri, branch'ler ve `Scope` kilitleri *(biten Faz 0–2A arşivi: [agent/archive/legacy/roadmap.md](docs/agent/archive/legacy/roadmap.md))*.
 - **[tools-and-reasons.md](docs/tools-and-reasons.md):** Hangi aracı neden seçtiğimizi, neleri neden elediğimizi (ör. `YOLO26` + iki katmanlı sınıf tasarımı, tracker adayları, lokal Optical Flow) belgeler.
-- **[roadmap.md](docs/roadmap.md):** Projeyi hangi sırayla, neden o fazları yaparak ilerlettiğimizi ve her fazın "bitti" kriterini tutar.
 - **[dataset/test_25_ground_truth.md](docs/dataset/test_25_ground_truth.md):** 25 orijinal test videosunun etiketlerini, olay zaman aralıklarını, teknik ölçümlerini ve `data/test_25/ground_truth.csv` kaynağı olan düz olay çizelgesini tutar.
 - **[phases/phase1-preprocess/](docs/phases/phase1-preprocess/):** Katman 0 donmuş kare filtresinin literatür gerekçelerini ([design.md](docs/phases/phase1-preprocess/design.md)) ve `data/dev/` üzerindeki `duplicate_diff_thresh: 0.02` kalibrasyon sonuçlarını ([report.md](docs/phases/phase1-preprocess/report.md)) belgeler.
 - **[phases/phase2-detect-track/](docs/phases/phase2-detect-track/):** Faz 2 (`YOLO26` + Tracker) kıyaslama protokolü, iki katmanlı sınıf tasarımı ve benchmark raporlarını tutar.

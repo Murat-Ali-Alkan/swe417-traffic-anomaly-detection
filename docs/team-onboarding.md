@@ -117,7 +117,7 @@ Ardından VS Code'da şu iki notebook'u **`dip-project`** kernel'iyle açıp `Ru
 ### E) Dokümanlar (`docs/`) — **Önerilen Okuma Sırası**
 Tüm belgeleri okumak zorunda değilsin; şu sırayla 15 dakikada her şeye hâkim olursun:
 1. **[`midterm-presentation-summary.md`](midterm-presentation-summary.md)** ← **Önce bunu oku!** (Şu ana kadar yapılan her şeyin tek sayfalık ara sunum özeti.)
-2. **[`roadmap.md`](roadmap.md)** ← Faz 0–7 arası tüm yol haritası (ne bitti, sırada ne var).
+2. **[`00_NEREDE_KALDIK.md`](human/00_NEREDE_KALDIK.md)** & **[`04_TASK_BOARD.md`](agent/04_TASK_BOARD.md)** ← Ortak ekip panosu ve aktif Faz 2B–7 görev/Scope panosu *(eski tam yol haritası arşivi: [`legacy/roadmap.md`](agent/archive/legacy/roadmap.md))*.
 3. **[`tools-and-reasons.md`](tools-and-reasons.md)** ← İncelediğimiz 4 akademik makaleden neyi alıp neyi elediğimiz.
 4. **[`paper-reading-guide.md`](paper-reading-guide.md)** ← 4 PDF'in içinde kaybolmadan hangi makalenin hangi sayfasını okuyup hangilerini atlayacağın (~30 dk hedef okuma haritası).
 5. **Detaya inmek istersen:**

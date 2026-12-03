@@ -89,7 +89,7 @@ Ara sunuma kadar aldığımız her kritik karar, **önce hipotez kurulup ardınd
 
 ## 5. Esnek ve Deneysel Yol Haritası (`Faz 0 – Faz 7`)
 
-> **Önemli İlke:** Yol haritamız ([roadmap.md](roadmap.md)) katı bir şablon değil, **deneysel ve iteratif** bir mühendislik planıdır. Nasıl ki Faz 1'de `duplicate_diff_thresh` değerini `0.50 → 0.02`, Faz 2A'da ise dedektörü `yolo26s@640 → yolo26m@960` olarak veriye dayanarak güncellediysek, sonraki fazlardaki eşik ve yöntem seçimleri de `data/dev/` deneylerine göre esnek biçimde revize edilecektir.
+> **Önemli İlke:** Yol haritamız ([04_TASK_BOARD.md](agent/04_TASK_BOARD.md) | eski arşiv: [legacy/roadmap.md](agent/archive/legacy/roadmap.md)) katı bir şablon değil, **deneysel ve iteratif** bir mühendislik planıdır. Nasıl ki Faz 1'de `duplicate_diff_thresh` değerini `0.50 → 0.02`, Faz 2A'da ise dedektörü `yolo26s@640 → yolo26m@960` olarak veriye dayanarak güncellediysek, sonraki fazlardaki eşik ve yöntem seçimleri de `data/dev/` deneylerine göre esnek biçimde revize edilecektir.
 
 | Faz | Kapsam | Durum | Ara Sunum / Sonraki Adım Özeti |
 |---|---|---|---|

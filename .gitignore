@@ -56,3 +56,7 @@ outputs/*
 !outputs/.gitkeep
 runs/
 
+# Local per-developer agent identity & personal study notes
+.agent-me
+local-notes/
+
