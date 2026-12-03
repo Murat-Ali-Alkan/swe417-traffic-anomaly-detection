@@ -6,7 +6,7 @@
 - **Project:** Fixed-CCTV intersection traffic anomaly detection (`collision`, `near_miss`, `wrong_way`, `sudden_decel`) — SWE 417 Digital Image Processing, Project-9.
 - **Stack:** Python 3.12 (`dip-project` Conda), PyTorch (`device: "auto"`), Ultralytics YOLO26 + ByteTrack/TrackTrack/BoT-SORT, OpenCV, NumPy, SciPy, scikit-learn, supervision.
 - **Repo Root:** `.` *(always resolve paths relative to repo root; never hardcode machine paths)*
-- **Current Milestone:** Phase 2B–2C — Tracker Benchmark & `src/detect_track.py` (Next: Phases 3–7)
+- **Current Milestone:** Phase 3 — Trajectory Smoothing & Scale-Normalized Kinematics (`src/kinematics.py`) *(Next: Phases 4–7)*
 - **Primary Verification (DoD):** `python smoke_test.py` and `python -m src.preprocess --dir data/dev --check-duplicates`
 - **Multi-Agent Dispatch (`work_orders/`):** `DISABLED`
 - **Non-Production Sandbox Convention:** Optional `_<handle>` suffix or `_<handle>/` + `_shared/` under `colab-notebooks/` and `experiments/` only.

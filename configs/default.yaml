@@ -3,11 +3,12 @@
 
 detector:
   model: "yolo26m.pt"
-  imgsz: 640
+  imgsz: 960
   conf: 0.20
   iou: 0.70
-  half: true      # yalnızca CUDA'da kullanılır; CPU/MPS'de otomatik False olur
-  device: "auto"  # "auto": cuda -> mps -> cpu; istenirse elle "cuda" veya "cpu" yazılabilir
+  agnostic_nms: true  # Faz 2B kilidi: car+truck ikiz kutularını sıfırlar, near-miss recall'unu korur
+  half: true          # yalnızca CUDA'da kullanılır; CPU/MPS'de otomatik False olur
+  device: "auto"      # "auto": cuda -> mps -> cpu; istenirse elle "cuda" veya "cpu" yazılabilir
 
 classes:
   # MS COCO motorlu araç sınıfları: car=2, motorcycle=3, bus=5, truck=7
@@ -16,10 +17,7 @@ classes:
   optional_vru_ids: [0, 1]
 
 tracker:
-  # Faz 2'de kıyaslamalı olarak test edilecek tracker adayları:
-  # - "bytetrack.yaml"  (Varsayılan aday - yoğun örtüşme / çarpışma anında düşük güvenli kutuları kurtarma)
-  # - "tracktrack.yaml" (Alternatif aday - çoklu ipucu maliyeti ile düşük ID-switch ve kararlı uzun izler)
-  # - "botsort.yaml"    (Yedek aday - kamera titreşimi telafisi / GMC desteği)
+  # Faz 2B kazananı kilitlendi: bytetrack.yaml (+ detector.agnostic_nms=true)
   candidate: "bytetrack.yaml"
 
 preprocess:

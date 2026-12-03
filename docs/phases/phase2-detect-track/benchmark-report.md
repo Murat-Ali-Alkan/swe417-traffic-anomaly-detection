@@ -1,8 +1,8 @@
 # SWE 417 — Project-9: Faz 2 (`Detect & Track`) Kıyaslama ve Doğrulama Raporu
 
-> **Faz:** Faz 2 / Aşama 2A — Dedektör Kıyaslaması (`YOLO26s` vs `YOLO26m`, `imgsz=640` vs `960`, End-to-End / NMS Örtüşme Analizi)  
+> **Faz:** Faz 2 / Aşama 2A & 2B — Dedektör (`YOLO26s` vs `YOLO26m`, `640` vs `960`, End-to-End/NMS) & Ultralytics Tracker Kıyaslaması  
 > **Tasarım Referansı:** `Proje/Codes/docs/phases/phase2-detect-track/design.md`  
-> **Deney Betiği:** `Proje/Codes/experiments/phase2a_detector_benchmark.py`  
+> **Deney Betikleri:** `Proje/Codes/experiments/phase2a_detector_benchmark.py` (Aşama 2A) & `Proje/Codes/experiments/phase2b_tracker_benchmark.py` (Aşama 2B)  
 > **Çalışma Ortamı:** `dip-project` (`NVIDIA GeForce RTX 3050 Ti Laptop GPU — 4 GB VRAM`, Python `3.12.16`, PyTorch `2.14.1+cu126`, Ultralytics `8.4.216`, OpenCV `5.1.0`)  
 > **Data Leakage Kuralı:** Tüm kıyaslama ve analizler **yalnızca `data/dev/` (6 video, toplam 4.271 temiz kare)** üzerinde yürütülmüştür; `data/test_25/` klasörüne hiçbir erişim yapılmamıştır.
 
@@ -184,4 +184,114 @@ Aşama 2A deneylerinden elde edilen nicel veriler ışığında 5 temel mühendi
 | **`detector.conf`** | **`0.20`** | Gece ve kısmi örtüşme anlarında düşük güvenli kutuları tracker'ın ikinci aşamasına (`ByteTrack` / `TrackTrack`) iletmek için ideal eşik |
 | **`detector.iou` & `nms`** | **`iou: 0.70`, `nms: None` *(Varsayılan Harici NMS)*** | `nms=False` (`end2end=True`) modundaki komşu anchor kutu patlamasını (`1.540` çift) ve ReID özellik kancası kaybını önler; `iou=0.50`'nin sildiği near-miss örtüşmelerini korur |
 
-> **Sonraki Adım (Aşama 2B Notu):** Onayınızın ardından sabitlenen kazanan dedektör konfigürasyonu (**`yolo26m.pt @ imgsz=960, conf=0.20, iou=0.70`**) ile `data/dev/` (6 video) üzerinde **`ByteTrack` vs `TrackTrack` vs `BoT-SORT`** takipçi kıyaslaması ve görsel doğrulama (`outputs/tracker_test/`) aşamasına geçilecektir.
+> **Aşama 2A Kapanış Notu:** Sabitlenen dedektör konfigürasyonu (**`yolo26m.pt @ imgsz=960, conf=0.20, iou=0.70, nms=None`**) `configs/default.yaml` içine işlenerek aşağıda raporlanan **Aşama 2B (Tracker Kıyaslaması ve Ablasyonlar)** deneyine girdi olarak verilmiştir.
+
+---
+
+## 5. Aşama 2B — Ultralytics Tracker Kıyaslaması (6 Yerleşik Aday)
+
+Aşama 2B deneyi **`experiments/phase2b_tracker_benchmark.py`** ile yürütülmüş; tüm YOLO (`yolo26m.pt`, `imgsz=960`, `conf=0.20`, `iou=0.70`, `classes=[2, 3, 5, 7]`, `nms=None`) ve Katman 0 (`duplicate_diff_thresh=0.02`, `diff_resize_width=320`) parametreleri doğrudan `configs/default.yaml` üzerinden okunmuştur. Tüm koşular **yalnızca `data/dev/` (6 video, `4.271` temiz kare)** üzerinde, `NVIDIA GeForce RTX 3050 Ti Laptop GPU` (`cuda`, `half=True`, FP16) ile gerçekleştirilmiştir (`data/test_25/` klasörüne hiç erişilmemiştir).
+
+### 5.1. Kurulu `ultralytics 8.4.216` İçinde Keşfedilen 6 Yerleşik Tracker ve Varsayılan YAML Parametreleri
+
+| Tracker (`YAML`) | `tracker_type` | `high_thresh` | `low_thresh` | `new_track_thresh` | `track_buffer` | `match_thresh` | `gmc_method` | `with_reid` | Özel / Kritik Varsayılan Ayar |
+|---|---|---:|---:|---:|---:|---:|---|:---:|---|
+| **`tracktrack.yaml`** | `tracktrack` | **`0.60`** | **`0.25`** | **`0.70`** | 30 | 0.70 | `sparseOptFlow` | `False` | `tai_thr=0.55`, `min_track_len=3` *(aşırı muhafazakâr eşikler)* |
+| **`bytetrack.yaml`** | `bytetrack` | `0.25` | `0.10` | `0.25` | 30 | 0.80 | `None` | `False` | `fuse_score=True` |
+| **`botsort.yaml`** | `botsort` | `0.25` | `0.10` | `0.25` | 30 | 0.80 | `sparseOptFlow` | `False` | `fuse_score=True`, `proximity_thresh=0.5` |
+| **`ocsort.yaml`** | `ocsort` | `0.25` | `0.10` | `0.25` | 30 | 0.80 | `None` | `False` | `delta_t=3`, `inertia=0.2`, **`use_byte=False`** |
+| **`deepocsort.yaml`** | `deepocsort` | `0.30` | `0.10` | `0.30` | 30 | 0.80 | `none` | `False` | `delta_t=3`, `inertia=0.2`, **`use_byte=False`** |
+| **`fasttrack.yaml`** | `fasttrack` | `0.25` | `0.10` | `0.25` | 30 | 0.80 | `None` | `False` | **`init_iou_suppress=0.70`**, `occ_cover_thresh=0.70`, `occ_reappear_window=40` |
+
+### 5.2. Bölüm A — 6 Tracker Ana Kıyaslama Sonuçları (`agnostic_nms=False`, Varsayılan YAML'lar)
+
+| Run ID | GMC | `TrkFPS` | `E2E FPS` | `VRAM(R)` | Toplam Tespit | `IDs` | `<10f (%)` | `MedLen` *(kare)* | `Gap <=8` | `Gap >8` | `Jmp/1k` | `Flck%` | `d02+03 Mid` *(0.15–0.70)* | `d02+03 70+` *(ikiz kutu)* | `MaxOv` *(kare)* | `Surv%` *(Olay Sonrası)* |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`tracktrack_default`** | `sparseOptFlow` | 25.54 | 21.11 | 178.0 MB | **37.859** *(−%30.5!)* | 123 | 1.63% | 259.0 | 109 | 8 | 0.00 | 0.46% | **0** | 0 | 0 | 47.1% |
+| **`bytetrack_default`** | `None` | **47.65** | **35.85** | 178.0 MB | 54.458 | 425 | 40.00% | 21.0 | 256 | 56 | 0.00 | 1.16% | 14 | 347 | 69 | 35.5% |
+| **`botsort_default`** | `sparseOptFlow` | 30.73 | 25.21 | 178.0 MB | 54.422 | 424 | 41.04% | 17.5 | 224 | 51 | 0.00 | 1.08% | 14 | 347 | 69 | 26.4% |
+| **`ocsort_default`** | `None` | 45.97 | 34.77 | 178.0 MB | 53.241 | 424 | 41.51% | 17.0 | 480 | 72 | 0.00 | 1.27% | 14 | 347 | 69 | 35.2% |
+| **`deepocsort_default`** | `none` | 45.07 | 33.95 | 178.0 MB | 50.744 | 428 | 45.09% | 14.5 | 550 | 79 | 0.00 | 1.14% | 14 | 347 | 69 | 36.2% |
+| **`fasttrack_default`** | `None` | 46.05 | 34.64 | 178.0 MB | 53.408 | 277 | 23.47% | 88.0 | 282 | 49 | 0.00 | 0.62% | 14 | **0** | 14 | 21.2% |
+
+#### Bölüm A Kritik Bulguları
+1. **`tracktrack_default` Eşik Tuzağı:** `tracktrack.yaml` varsayılanında `new_track_thresh=0.70` ve `track_high_thresh=0.60` olduğu için `data/dev/` üzerindeki gerçek araç tespitlerinin **`%30.5`'ini hiç izlemeden elemiştir** (`54.458 → 37.859`; `dev_04_wrongway`'de `%56` kayıp, `dev_05_decel`'de `%36` kayıp, `dev_03_nearmiss`'teki `14` gerçek near-miss örtüşmesinin tamamı `0`'a düşmüştür). Bu nedenle varsayılan `tracktrack.yaml` kaza/gece tespitinde kullanılamaz.
+2. **`agnostic_nms=False` Kaynaklı İkiz Kutu Zehirlenmesi:** `ByteTrack`, `BoT-SORT`, `OC-SORT` ve `DeepOCSORT` koşularının tamamında `dev_02+dev_03` üzerinde `347` adet `IoU >= 0.70` cross-class ikiz kutusu (`car+truck`) iki ayrı `track_id` olarak izlenmiş, medyan iz uzunluğunu yapay olarak `14–21` kareye düşürmüştür. `fasttrack_default` ise içindeki `init_iou_suppress=0.70` kuralıyla bunları kendiliğinden bastırmıştır (`d02+03 70+ = 0`, `MedLen = 88.0`).
+3. **Tüm Adaylarda `0.00` Ardışık Işınlanma (`Jmp/1k`) ve `178 MB` Sabit Peak VRAM:** 6 tracker'ın tamamı RTX 3050 Ti'da yalnızca `122.84 MB` allocated / `178.0 MB` reserved VRAM tüketmiştir.
+
+---
+
+## 6. Aşama 2B Ablasyonları (`agnostic_nms=True` & Sabit CCTV `gmc_method: none`)
+
+### 6.1. Bölüm B1 — `agnostic_nms=True` Etkisi (Öne Çıkan İlk 3 Aday, `data/dev/` Tamamı)
+
+| Run ID | `TrkFPS` | `E2E FPS` | Toplam Tespit | `IDs` | `<10f (%)` | `MedLen` *(kare)* | `Gap <=8` | `Gap >8` | `Flck%` | `d02+03 Mid` | `d02+03 70+` | `MaxOv` | `Surv%` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`tracktrack_agnostic`** | 28.13 | 23.45 | 37.958 | 123 | 1.63% | 259.0 | 112 | 9 | 0.43% | 0 | 0 | 0 | 47.1% |
+| **`bytetrack_agnostic`** | **46.65** | **35.12** | 52.948 | 269 | 22.30% | 90.0 | **190** | **51** | 0.63% | **14** | **0** | **14** | 33.3% |
+| **`ocsort_agnostic`** | 45.47 | 34.30 | 51.803 | 257 | 20.23% | 96.0 | 407 | 71 | 0.60% | **14** | **0** | **14** | 34.8% |
+
+- **`agnostic_nms=True` Zorunlu Kazanç Olarak Kanıtlandı:** `ByteTrack`'te `agnostic_nms=True` açılınca benzersiz ID sayısı `425 → 269` (`-%36.7`), `<10` kare kısa iz oranı `%40.0 → %22.3`, medyan iz uzunluğu **`21.0 → 90.0` kare (`4.29×` artış)**, sınıf titremesi `%1.16 → %0.63` ve toplam kopma `312 → 241` olmuştur. `dev_02+dev_03` içindeki `347` sahte `car+truck` ikiz kutusu `0`'a inerken `dev_03_nearmiss`'teki **`14/14` gerçek near-miss örtüşmesinin tamamı korunmuştur**.
+- **`ocsort_agnostic` Neden 2 Kat Fazla Kopma Üretti (`478` vs `241`)?** `ocsort.yaml` varsayılanında `use_byte: false` geldiği için güveni `0.20–0.25` arasına düşen kutular 2. aşamada kurtarılamamıştır.
+
+### 6.2. Bölüm B2 — Sabit CCTV Kamera Telafisi Kapatma (`gmc_method: none`, `agnostic_nms=False`)
+
+| Run ID | GMC Önce → Sonra | `TrkFPS` Önce → Sonra | `E2E FPS` Önce → Sonra | Hız Artışı (`E2E`) | `IDs` | `MedLen` | `Surv%` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`tracktrack_nogmc`** | `sparseOptFlow` → `none` | 25.54 → **37.82** | 21.11 → **28.74** | **`+36.1%`** | 123 → 120 | 259.0 → 291.0 | 47.1% → 44.4% |
+| **`botsort_nogmc`** | `sparseOptFlow` → `none` | 30.73 → **46.47** | 25.21 → **34.85** | **`+38.2%`** | 424 → 421 | 17.5 → 18.0 | 26.4% → 28.2% |
+
+- Sabit CCTV kameralarda `sparseOptFlow` GMC çalıştırmak hiçbir takip kalitesi kazancı sunmadan **`%36–38` hız kaybına** yol açmaktadır.
+
+---
+
+## 7. Aşama 2B Adil Finalist Turu (`--fair-finalists`)
+
+Varsayılan eşik farklarını ve GMC etkisini ortadan kaldırmak için en güçlü 3 mimari **birebir eşitlenmiş eşikler (`high=0.25, low=0.10, new=0.25, gmc=none`) + `agnostic_nms=True`** altında yeniden yarıştırılmıştır (`python experiments/phase2b_tracker_benchmark.py --fair-finalists`, çıktılar: `outputs/tracker_test/fair_finalists/`):
+- **`bytetrack.yaml`:** Yerleşik standart config (sıfır değişiklik).
+- **`ocsort_byte.yaml`:** `ocsort.yaml` üzerinde yalnızca `use_byte: true`.
+- **`tracktrack_fair.yaml`:** `tracktrack.yaml` üzerinde `track_high_thresh: 0.25`, `track_low_thresh: 0.10`, `new_track_thresh: 0.25`, `gmc_method: none`.
+
+### 7.1. Adil Finalistler Genel Kıyaslama Tablosu (`data/dev/` — 6 Video, `4.271` Temiz Kare, `agnostic_nms=True`)
+
+| Finalist (`Run ID`) | `TrkFPS` | `E2E FPS` | Toplam Tespit | `IDs` | `<10f (%)` | `MedLen` *(kare / sn)* | `Gap <=8` | `Gap >8` | Toplam Gap | `Jmp/1k` | `Flck%` | `d02 Mid` | `d03 Mid` | `MaxOv` *(d02+03)* | `Surv%` | Danışman Skoru |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`bytetrack_agnostic`** 🥇 | **46.93** | **35.50** | 52.948 | 269 | 22.30% | 90.0 / 3.90s | 190 | **51** | **241** | 0.00 | 0.63% | 0 | **14** | **14** | **33.3%** | **75.00 (#1)** |
+| **`ocsort_byte_agnostic`** 🥈 | 44.41 | 33.29 | 52.915 | 255 | 19.22% | 112.0 / 5.04s | **186** | 57 | 243 | 0.00 | 0.63% | 0 | **14** | **14** | 31.1% | 66.79 (#2) |
+| **`tracktrack_fair_agnostic`** | 40.03 | 31.14 | 54.937 | **244** | **15.98%** | **145.0 / 6.01s** | 345 | 66 | 411 | 0.00 | 0.63% | **12** | **0** | 10 | 26.2% | 41.50 (#3) |
+
+### 7.2. Adil Finalistler Video Bazlı Kırılım Tablosu
+
+| Video (`Temiz Kare`, `FPS`) | Finalist | `E2E FPS` | `det/f` | `IDs` | `<10f (%)` | `MedLen` *(kare)* | `Gap <=8 / >8` | `ov(mid / 70+)` | `MaxOv` *(kare)* | `Surv%` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`dev_01_normal.mp4`** (`1191`, `25.0`) | `bytetrack` | **37.67** | 14.848 | 87 | 16.09% | 153.0 | 73 / 9 | 392 / 10 | 57 | **33.3%** |
+| **`dev_01_normal.mp4`** (`1191`, `25.0`) | `ocsort_byte` | 36.19 | 14.830 | 82 | 15.85% | 197.5 | **62 / 7** | 381 / 4 | 57 | 24.0% |
+| **`dev_01_normal.mp4`** (`1191`, `25.0`) | `tracktrack_fair` | 31.72 | 15.054 | **70** | **11.43%** | **240.0** | 98 / 6 | 346 / 63 | 57 | 16.7% |
+| **`dev_02_collision.mp4`** (`331`, `10.02`) | `bytetrack` | **34.89** | 7.613 | 33 | 42.42% | 15.0 | **25 / 4** | 0 / 0 | 0 | N/A |
+| **`dev_02_collision.mp4`** (`331`, `10.02`) | `ocsort_byte` | 25.67 | 7.656 | **30** | **36.67%** | 15.5 | 27 / 6 | 0 / 0 | 0 | N/A |
+| **`dev_02_collision.mp4`** (`331`, `10.02`) | `tracktrack_fair` | 29.36 | 7.915 | 33 | 42.42% | **17.0** | 54 / 6 | **12 / 0** | **10** | 0.0% |
+| **`dev_03_nearmiss.mp4`** (`1046`, `30.0`) | `bytetrack` | **31.92** | 8.720 | 12 | 0.00% | 1046.0 | 1 / 10 | **14 / 0** | **14** | 0.0% |
+| **`dev_03_nearmiss.mp4`** (`1046`, `30.0`) | `ocsort_byte` | 31.38 | 8.678 | 13 | 0.00% | 1046.0 | **1 / 8** | **14 / 0** | **14** | 0.0% |
+| **`dev_03_nearmiss.mp4`** (`1046`, `30.0`) | `tracktrack_fair` | 29.61 | 8.939 | **11** | 0.00% | 1046.0 | 10 / 16 | **0 / 0** | 0 | N/A |
+| **`dev_04_wrongway.mp4`** (`808`, `29.97`) | `bytetrack` | **37.87** | 20.707 | 95 | 20.00% | 95.0 | **63 / 17** | 681 / 1 | 133 | 40.0% |
+| **`dev_04_wrongway.mp4`** (`808`, `29.97`) | `ocsort_byte` | 32.80 | 20.743 | 91 | 18.68% | 95.0 | 61 / 22 | 693 / 1 | 133 | **46.9%** |
+| **`dev_04_wrongway.mp4`** (`808`, `29.97`) | `tracktrack_fair` | 33.59 | 22.009 | **90** | **12.22%** | **134.0** | 144 / 29 | 821 / 1 | **135** | 40.0% |
+| **`dev_05_decel.mp4`** (`423`, `30.0`) | `bytetrack` | **35.23** | 11.501 | 21 | 19.05% | 335.0 | **11 / 3** | 948 / 2 | 325 | **23.1%** |
+| **`dev_05_decel.mp4`** (`423`, `30.0`) | `ocsort_byte` | 35.01 | 11.468 | **18** | 5.56% | 338.0 | 14 / 4 | 910 / 2 | 248 | 10.0% |
+| **`dev_05_decel.mp4`** (`423`, `30.0`) | `tracktrack_fair` | 30.10 | 12.184 | 19 | **0.00%** | **403.0** | 10 / 6 | 1471 / 73 | 325 | 7.1% |
+| **`dev_06_dark.mp4`** (`472`, `20.0`) | `bytetrack` | 36.03 | 4.294 | 21 | 42.86% | 15.0 | **17 / 8** | 124 / 9 | 40 | 25.0% |
+| **`dev_06_dark.mp4`** (`472`, `20.0`) | `ocsort_byte` | **37.94** | 4.303 | 21 | 33.33% | 17.0 | 21 / 10 | 134 / 8 | 40 | 16.7% |
+| **`dev_06_dark.mp4`** (`472`, `20.0`) | `tracktrack_fair` | 31.69 | 4.451 | 21 | **28.57%** | **26.0** | 29 / 3 | 96 / 25 | **82** | **50.0%** |
+
+---
+
+## 8. Aşama 2B Mühendislik Değerlendirmesi ve Karar Önerisi
+
+1. **`bytetrack.yaml` + `agnostic_nms=True` (1. Öneri — En Dengeli & Sıfır Özel YAML Bakımı):**
+   - Danışman sıralamasında net **#1 (`75.00`)**: en yüksek hız (`35.50 E2E FPS`), en az ağır kopma (`51`), en yüksek olay sonrası ID hayatta kalma (`%33.3`), `dev_03_nearmiss` `14/14` tam koruma ve `ACCIDENT` (CVPRW 2025) makalesindeki sabit CCTV standardıyla birebir uyum. Hiçbir özel tracker YAML dosyası gerektirmez.
+2. **`ocsort_byte.yaml` (`use_byte: true`) + `agnostic_nms=True` (Güçlü 2. Seçenek):**
+   - `use_byte: true` açıldığında kopma sayısı `478 → 243` seviyesine inerek `ByteTrack` (`241`) ile eşitlenmiş; parçalanmada (`255` vs `269 ID`, `%19.2` vs `%22.3` kısa iz, `112` vs `90` kare medyan iz) ve `dev_05_decel` (`%5.56` kısa iz) / `dev_06_dark` (`%33.3` kısa iz) kliplerinde `ByteTrack`'ten bir adım daha uzun izler üretmiştir. Bedeli `-2.2 FPS` (`33.29` vs `35.50`), `-2.2` puan `Surv%` (`%31.1` vs `%33.3`) ve repoda 1 adet özel YAML dosyası tutmaktır.
+3. **`tracktrack_fair.yaml` Neden 3. Sırada Kaldı?**
+   - Eşikler eşitlenince tespit kaybı (`54.937`) düzelmiş ve en uzun medyan izi (`145.0` kare) üretmiştir; ancak `tai_thr: 0.55` nedeniyle `dev_03_nearmiss` etkileşimini hâlâ tamamen kaçırmış (`0/14`), toplam kopması (`411`) diğer iki finalistin `%70` üzerinde kalmış ve `dev_01` (`63`) / `dev_05` (`73`) videolarında aşırı `IoU >= 0.70` üst üste binen kutu üretmiştir.
+
+> **Görsel Doğrulama ve Onay Kapısı (`⛔ Approval on 2B winner`):** Son karar öncesinde 3 finalistin seçilen tek bir `data/dev/` videosu üzerinde kare kare ve zaman çizelgesiyle incelenmesi için **`colab-notebooks/03_phase2b_tracker_finalists_demo.ipynb`** defteri ve `outputs/tracker_test/fair_finalists/` yan yana videoları hazırlanmıştır. Ekip onayının ardından kazanan ikili `configs/default.yaml` içinde kilitlenip **Aşama 2C (`src/detect_track.py`)** geliştirilecektir.

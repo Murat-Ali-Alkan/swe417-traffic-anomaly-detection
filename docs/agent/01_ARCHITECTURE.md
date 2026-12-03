@@ -42,14 +42,16 @@
   - `inspect_video(...)`: validates course floor (`>= 512x512`, `>= 15.0s`, valid FPS) and measures frozen-frame ratio.
   - `iter_clean_frames(...)`: memory-friendly generator skipping frozen CCTV frames via `cv2.absdiff < 0.02` (calibrated on `data/dev/`) without modifying `.mp4` files; yields `(frame_idx, timestamp_sec, dt, frame)` with real `dt`.
   - CLI entrypoint (`python -m src.preprocess --dir data/dev --check-duplicates`).
-- **`configs/default.yaml` (Central Config):**
-  - Holds `detector`, `classes`, `tracker`, and `preprocess` blocks.
-  - *Current sync note:* `detector.model` is `"yolo26m.pt"` and `imgsz` is `640`; Phase 2A selected `yolo26m.pt @ imgsz=960, iou=0.70, nms=None`, which will be locked together with the winning tracker in Phase 2C.
-- **`experiments/phase2a_detector_benchmark.py` (Non-Prod Benchmark):**
-  - Evaluates `yolo26s`/`m` x `640`/`960` and 7 NMS/end2end modes on `data/dev/`.
+- **`src/detect_track.py` (Layer 1–2 — Phase 2C):**
+  - `load_detect_track_config(...)`, `resolve_device(...)`, `assign_dominant_classes(...)`, `detect_and_track_video(...) -> pd.DataFrame`.
+  - Streams `iter_clean_frames` through locked `yolo26m.pt @ imgsz=960, conf=0.20, iou=0.70, agnostic_nms=True` + `bytetrack.yaml` with per-video state/ID reset and two-tier vehicle classes (`entity_group="vehicle"` + majority-voted `dominant_class`).
+  - CLI entrypoint (`python -m src.detect_track --video data/dev/<clip>.mp4 [--save-csv ...]`).
+- **`configs/default.yaml` (Central Config — Locked through Phase 2C):**
+  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), and `preprocess` blocks.
+- **`experiments/phase2a_detector_benchmark.py` & `experiments/phase2b_tracker_benchmark.py` (Non-Prod Benchmarks):**
+  - Phase 2A detector/NMS sweep and Phase 2B 6-tracker sweep + `agnostic_nms` / `gmc=none` / `--fair-finalists` ablations on `data/dev/`.
 
 ### Planned (`src/`)
-- **`src/detect_track.py` (Layer 1–2, Phase 2C):** Runs `YOLO26m @ 960` + winning tracker (`ByteTrack`, `TrackTrack`, or `BoT-SORT`) over `iter_clean_frames`; enforces two-tier class design (`entity_group="vehicle"` + majority-voted `dominant_class`).
 - **`src/kinematics.py` (Layer 3, Phase 3):** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short occlusion gap interpolation (`<= 5–8` frames), 5-frame median + `scipy.signal.savgol_filter` (`deriv=0/1/2`), and bbox scale normalization (`s = sqrt(w*h)` → `body-lengths/s`, `body-lengths/s^2`).
 - **`src/roi.py` (Layer 4, Phase 4):** Hybrid JSON polygon ROI (OpenCV) + automatic `G x G` spatial flow direction grid + parked-vehicle filter.
 - **`src/anomalies.py` (Layer 5, Phases 5–6):**

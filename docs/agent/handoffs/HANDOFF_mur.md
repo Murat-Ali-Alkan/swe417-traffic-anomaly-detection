@@ -5,20 +5,20 @@
 ## Current State
 - **Developer:** `@mur`
 - **Date:** 2026-12-03
-- **Active Branch:** `chore/teamdocs-setup`
-- **Active Milestone:** Team Docs Setup → Phase 2B–2C (Tracker Benchmark & `src/detect_track.py`)
+- **Active Branch:** `feat/mur/phase2b-tracker-benchmark` *(branched from `main` `fed3eab`)*
+- **Active Milestone:** Phase 3 — Trajectory Smoothing & Scale-Normalized Kinematics (`src/kinematics.py`)
 - **Last Completed:**
-  - Completed Phases 0, 1, and 2A (`src/preprocess.py`, `data/dev/` + sealed `data/test_25/`, Phase 2A detector benchmark selecting `yolo26m.pt @ imgsz=960`, midterm docs & demo notebooks).
-  - Initialized multi-developer docs architecture (`AGENTS.md`, `docs/agent/`, `docs/human/`, `.agent-me`) on `chore/teamdocs-setup`.
-- **Last Verification (DoD):** All line caps passed (`AGENTS.md` 19/30, `00_START_HERE.md` 44/85, `HANDOFF_*.md` 24–25/50, `00_NEREDE_KALDIK.md` 26/70), `.agent-me` gitignored, `0` hardcoded paths, `0` broken links across 28 active markdown files.
+  - Completed Phase 2B (`experiments/phase2b_tracker_benchmark.py`, 6 Ultralytics trackers + `agnostic_nms` / `gmc=none` / `--fair-finalists`, reported in `docs/phases/phase2-detect-track/benchmark-report.md` Sections 5–8, interactive `colab-notebooks/03_phase2b_tracker_finalists_demo.ipynb`).
+  - Completed Phase 2C: locked `configs/default.yaml` (`yolo26m.pt @ 960`, `agnostic_nms: true`, `bytetrack.yaml`) and implemented lean `src/detect_track.py` (12-col Layer 1–2 stream).
+- **Last Verification (DoD):** `python -m src.detect_track --video data/dev/dev_04_wrongway.mp4` (`16,731` rows, `95` IDs, bit-for-bit match with 2B), `python smoke_test.py` (`FAZ 0 SMOKE TEST BASARILI`), `0` notebook outputs, `0` hardcoded paths, `0` `test_25` access.
 
 ## Open Blockers / Coordination Needed
-- Commit & merge `chore/teamdocs-setup` to `main`, then sync with `@cey` and `@sud` so everyone creates local `.agent-me` (`cey` / `sud`) and claims Phase 2B–3 tasks in `docs/agent/04_TASK_BOARD.md`.
+- Commit & PR `feat/mur/phase2b-tracker-benchmark` into `main` so `@cey` and `@sud` get locked `configs/default.yaml` and `src/detect_track.py`.
 
 ## Immediate Next Step
-- **Task ID:** `2B.1` — Benchmark `ByteTrack` vs `TrackTrack` vs `BoT-SORT` (+ `agnostic_nms=True` check) with `yolo26m.pt @ imgsz=960` on `data/dev/`.
-- **Target Scope:** `experiments/phase2b_tracker_benchmark.py`, `docs/phases/phase2-detect-track/`
-- **DoD:** Measure ID switches, overlap ID retention, fragmentation, and FPS on `data/dev/`; document winner for team approval before Task `2C.1`.
+- **Task ID:** `3.1` — Implement Layer 3 (`src/kinematics.py`): ground-contact proxy `(x_c, y_bottom - 0.1*h)`, `<= 8`-frame gap interpolation, 5-frame median + Savitzky-Golay (`deriv=0/1/2`), and `sqrt(w*h)` scale normalization.
+- **Target Scope:** `src/kinematics.py`, `docs/phases/phase3-kinematics/`
+- **DoD:** Verified noise-free velocity & longitudinal acceleration plots on `data/dev/` + `python smoke_test.py`.
 
 ## Ready-to-Paste Next Session Prompt
-> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_mur.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@mur`. Continue Task `2B.1` strictly within its Scope and Red Lines (data/dev/ only, device=auto), run the DoD check, and stop on any shared-file conflict or approval gate."*
+> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_mur.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@mur`. Start Task `3.1` (`src/kinematics.py`) strictly within its Scope and Red Lines (data/dev/ only, device=auto, lean readable code), and let me run verification commands manually."*
