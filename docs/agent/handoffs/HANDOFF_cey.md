@@ -6,24 +6,23 @@
 - **Developer:** `@cey`
 - **Date:** 2026-12-03
 - **Active Branch:** `feat/cey/from-2c-on`
-- **Active Milestone:** Phase 2C Completed → Ready for Phase 3 (`src/kinematics.py`)
+- **Active Milestone:** Phase 3 Completed → Ready for Phase 4 (`src/roi.py`)
 - **Last Completed:**
-  - Local `.agent-me` (`cey`) configured; `2B.1` skipped per team decision (default `bytetrack.yaml` selected).
-  - `2C.1`: Locked `configs/default.yaml` (`yolo26m.pt`, `imgsz: 960`, `iou: 0.70`, `agnostic_nms: true`, `bytetrack.yaml`) and implemented production `src/detect_track.py` (Layer 0 integration, video-level tracker reset, two-tier `entity_group="vehicle"` + majority-voted `dominant_class`, 12-column DataFrame/CSV output + CLI).
+  - `2B.1` skipped per team decision (default `bytetrack.yaml`); `2C.1` completed (`configs/default.yaml` locked + `src/detect_track.py`).
+  - `3.1`: Added `kinematics:` block to `configs/default.yaml` (neutral `1.0` `class_scale_factors`) and implemented production `src/kinematics.py` (ground-contact proxy, `<=6` clean-frame gap interpolation, 5-frame median + Savitzky-Golay smoothing, real-`timestamp_sec` velocity/heading/longitudinal accel, `sqrt(w*h)` scale normalization, 31-column CSV + CLI).
   - Updated `docs/agent/04_TASK_BOARD.md` and `docs/agent/01_ARCHITECTURE.md`.
 - **Last Verification (DoD):**
   - `python smoke_test.py --device cpu` → `FAZ 0 SMOKE TEST BASARILI`.
-  - `python -m src.detect_track --video data/dev/dev_02_collision.mp4 --model yolo26s.pt --imgsz 640 --device cpu --max-frames 30 --output outputs/dev02_smoke_tracks.csv` → 210 rows, 30 frames, 9 tracks, 5.11s.
-  - `python -m src.detect_track --video data/dev/dev_02_collision.mp4 --device cpu --max-frames 15 --output outputs/dev02_yolo26m_tracks.csv` (`yolo26m.pt @ 960`) → 111 rows, 15 frames, 8 tracks, 20.15s; 12-column CSV verified; 0 leakage into `data/test_25/`.
+  - `src/detect_track.py` verified on `data/dev/dev_02_collision.mp4` (`yolo26s@640` 30f & `yolo26m@960` 15f) and full `data/dev/dev_05_decel.mp4` (`yolo26s@640`).
+  - `src/kinematics.py` verified on `outputs/dev02_yolo26m_tracks.csv` and full `outputs/dev05_decel_tracks.csv` → 3,694 rows, 23 tracks, 32 interpolated frames, 31 columns, `max_speed_norm=5.27 bl/s`, `min_accel_long_norm=-31.354 bl/s^2`, 0 `inf`; 0 leakage into `data/test_25/`.
 
 ## Open Blockers / Coordination Needed
-- None. CPU-only local machine (`torch 2.15.0+cpu`); use `--max-frames` or `--model yolo26s.pt` for quick local dev checks and keep `configs/default.yaml` locked to `yolo26m.pt @ 960`.
-- Commit & push `feat/cey/from-2c-on` (or open PR for Phase 2C) before/while coordinating Phase 3 (`3.1`) with `@mur` and `@sud`.
+- None. Changes are currently local on `feat/cey/from-2c-on` (PR to `main` deferred by `@cey` until further phases are ready).
 
 ## Immediate Next Step
-- **Task ID:** `3.1` — Phase 3 trajectory smoothing & scale-normalized kinematics (`src/kinematics.py`).
-- **Target Scope:** `src/kinematics.py`, `docs/phases/phase3-kinematics/`
-- **DoD:** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short gap interp (`<=5–8` frames), 5-frame median + Savitzky-Golay (`deriv=0/1/2`), `sqrt(w*h)` normalization verified on `data/dev/` with 0 leakage into `data/test_25/`.
+- **Task ID:** `4.1` — Phase 4 hybrid JSON polygon ROI & `G x G` spatial flow direction grid + parked-vehicle filter (`src/roi.py`).
+- **Target Scope:** `src/roi.py`, `configs/roi/`, `configs/default.yaml`
+- **DoD:** ROI membership, parked-vehicle flag, and expected flow angle diff verified on `data/dev/` with 0 leakage into `data/test_25/`.
 
 ## Ready-to-Paste Next Session Prompt
-> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_cey.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@cey`. Phase 2C (`src/detect_track.py`) is done on `feat/cey/from-2c-on`; guide me step-by-step through Phase 3 (`3.1` — `src/kinematics.py`) while keeping me in control of each step."*
+> *"Read `AGENTS.md`, `docs/agent/00_START_HERE.md`, `docs/agent/handoffs/HANDOFF_cey.md`, and `docs/agent/04_TASK_BOARD.md`. I am `@cey`. Phase 2C (`src/detect_track.py`) and Phase 3 (`src/kinematics.py`) are done on `feat/cey/from-2c-on`; guide me step-by-step through Phase 4 (`4.1` — `src/roi.py`) while keeping me in control of each step."*

@@ -13,7 +13,8 @@
 ├── src/                                # Production-only verified pipeline modules
 │   ├── __init__.py
 │   ├── preprocess.py                   # Layer 0: video hygiene & runtime frozen-frame filter
-│   └── detect_track.py                 # Layer 1-2: YOLO26m + ByteTrack & two-tier class contract
+│   ├── detect_track.py                 # Layer 1-2: YOLO26m + ByteTrack & two-tier class contract
+│   └── kinematics.py                   # Layer 3: ground-contact smoothing & scale-normalized kinematics
 ├── experiments/                        # Local .py benchmarks & ablation scripts (non-prod)
 │   └── phase2a_detector_benchmark.py   # Phase 2A YOLO26s/m x 640/960 & NMS benchmark
 ├── colab-notebooks/                    # Visual demos & Colab notebooks (Clear All Outputs!)
@@ -49,13 +50,17 @@
   - `compute_dominant_classes(df)`: assigns majority-voted `dominant_class` per `track_id` (tie-break by highest `sum(conf)`).
   - `detect_and_track_video(...) -> pd.DataFrame`: consumes Layer 0 `iter_clean_frames`, runs `YOLO26m @ 960` + `ByteTrack` (`iou=0.70`, `agnostic_nms=True`, `classes=[2, 3, 5, 7]`), and returns the 12-column schema `(frame_idx, timestamp_sec, dt, track_id, x1, y1, x2, y2, conf, raw_class, entity_group, dominant_class)`.
   - CLI entrypoint (`python -m src.detect_track --video data/dev/<clip>.mp4 --output outputs/tracks.csv`).
-- **`configs/default.yaml` (Central Config — Phase 2C Locked):**
-  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `half: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), and `preprocess` (`duplicate_diff_thresh: 0.02`).
+- **`src/kinematics.py` (Layer 3 — Verified, Phase 3):**
+  - `load_kinematics_config(config_path="configs/default.yaml") -> dict[str, Any]`
+  - `interpolate_short_gaps(track_df, timeline, max_gap_frames=6)`: linearly patches `<= 6` clean-frame occlusion gaps without dropping stopped accident tracks.
+  - `compute_kinematics(tracks_df, config_path) -> pd.DataFrame`: computes ground-contact proxy `(x_c, y_bottom - 0.10*h)`, 5-frame median + Savitzky-Golay smoothing, real-`timestamp_sec` velocity/heading/longitudinal acceleration, and `sqrt(w*h)` scale normalization (`speed_norm`, `accel_long_norm`) into 31-column `KINEMATICS_COLUMNS`.
+  - CLI entrypoint (`python -m src.kinematics --input outputs/tracks.csv --output outputs/kinematics.csv`).
+- **`configs/default.yaml` (Central Config — Phase 3 Updated):**
+  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `half: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), `preprocess` (`duplicate_diff_thresh: 0.02`), and `kinematics` (`max_gap_frames: 6`, `median_window: 5`, `savgol_window: 9`, neutral `1.0` `class_scale_factors`).
 - **`experiments/phase2a_detector_benchmark.py` (Non-Prod Benchmark):**
   - Evaluates `yolo26s`/`m` x `640`/`960` and 7 NMS/end2end modes on `data/dev/`.
 
 ### Planned (`src/`)
-- **`src/kinematics.py` (Layer 3, Phase 3):** Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, short occlusion gap interpolation (`<= 5–8` frames), 5-frame median + `scipy.signal.savgol_filter` (`deriv=0/1/2`), and bbox scale normalization (`s = sqrt(w*h)` → `body-lengths/s`, `body-lengths/s^2`).
 - **`src/roi.py` (Layer 4, Phase 4):** Hybrid JSON polygon ROI (OpenCV) + automatic `G x G` spatial flow direction grid + parked-vehicle filter.
 - **`src/anomalies.py` (Layer 5, Phases 5–6):**
   - Single-vehicle (`5A`): `wrong_way` (cosine angle `< -0.5` + persistence + majority vote) and `sudden_decel` (moving precondition + scale-normalized negative longitudinal acceleration + relative speed drop).

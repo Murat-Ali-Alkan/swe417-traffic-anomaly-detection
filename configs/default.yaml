@@ -29,3 +29,16 @@ preprocess:
   min_duration_sec: 15.0       # Ders şartı: minimum video süresi (sn)
   duplicate_diff_thresh: 0.02  # Ardışık gri kareler arası ortalama mutlak fark eşiği (0-255; data/dev kalibrasyonu)
   diff_resize_width: 320       # Fark hesabı için gri görüntü küçültme genişliği (px)
+
+kinematics:
+  ground_y_offset_ratio: 0.10      # Zemin temas noktası: y_bottom - 0.10 * h
+  max_gap_frames: 6                # Kısa örtüşme kopmalarında lineer enterpolasyon üst sınırı (kare)
+  median_window: 5                 # Tek karelik kutu sıçramalarını temizleyen medyan pencere (tek sayı)
+  savgol_window: 9                 # Savitzky-Golay yumuşatma pencere uzunluğu (tek sayı, >= 5)
+  savgol_polyorder: 2              # Savitzky-Golay polinom derecesi
+  min_speed_for_heading_norm: 0.05 # Bu ölçek-normalize hızın altında yön açısı gürültüsü baskılanır
+  class_scale_factors:             # dominant_class ölçek düzeltme katsayıları (varsayılan nötr 1.0)
+    car: 1.0
+    motorcycle: 1.0
+    bus: 1.0
+    truck: 1.0
