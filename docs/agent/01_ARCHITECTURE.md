@@ -9,16 +9,20 @@
 ├── AGENTS.md                           # Agent entrypoint & boot read order
 ├── README.md                           # Human project overview & quick setup
 ├── configs/
-│   └── default.yaml                    # Central config (detector, classes, tracker, preprocess, kinematics)
+│   ├── default.yaml                    # Central config (detector, classes, tracker, preprocess, kinematics, roi, anomalies)
+│   └── roi/                            # Optional per-camera manual polygon ROI JSON overrides
 ├── src/                                # Production-only verified pipeline modules
 │   ├── __init__.py
 │   ├── preprocess.py                   # Layer 0: video hygiene & runtime frozen-frame filter
 │   ├── detect_track.py                 # Layer 1-2: YOLO26m@960 + ByteTrack + two-tier classes
-│   └── kinematics.py                   # Layer 3: ground proxy, interp, median + Savitzky-Golay
+│   ├── kinematics.py                   # Layer 3: ground proxy, interp, median + Savitzky-Golay
+│   ├── roi.py                          # Layer 4: DIP morphology road mask, parked/short filter & LOTO flow
+│   └── anomalies.py                    # Layer 5A (done) & 5B (next): unified anomaly event engine
 ├── experiments/                        # Local .py benchmarks & ablation scripts (non-prod)
 │   ├── phase2a_detector_benchmark.py   # Phase 2A YOLO26s/m x 640/960 & NMS benchmark
 │   ├── phase2b_tracker_benchmark.py    # Phase 2B 6-tracker sweep, ablations & fair finalists
-│   └── phase3_kinematics_diagnostics.py # Phase 3 A/B/C false-braking x-ray diagnostics
+│   ├── phase3_kinematics_diagnostics.py # Phase 3 A/B/C false-braking x-ray diagnostics
+│   └── phase4_roi_prototype.py         # Phase 4 active road mask & LOTO flow prototype/visuals
 ├── colab-notebooks/                    # Visual demos & Colab notebooks (Clear All Outputs!)
 ├── data/
 │   ├── dev/                            # 6 fixed-CCTV dev clips (ALL tuning/benchmarks here)
@@ -54,15 +58,21 @@
   - `load_kinematics_config(...)`, `estimate_fps(...)`, `compute_kinematics(tracks_df, ..., frame_size=None) -> pd.DataFrame`.
   - Ground-contact proxy `(x_c, y_bottom - 0.1*h)`, uniform-grid short-gap interpolation (`<= 0.35s`) with long-gap segment splitting, edge-preserving `median_filter` + `savgol_filter` (`0.60s` motion, `1.00s` scale), perspective-free longitudinal acceleration `d(speed_norm)/dt`, dimensionless `rel_speed_drop`, and border/warmup mask (`is_border_clipped`, `accel_valid`).
   - CLI entrypoint (`python -m src.kinematics --tracks-csv outputs/<clip>_tracks.csv --video data/dev/<clip>.mp4 [--save-csv ...]`).
-- **`configs/default.yaml` (Central Config — Locked through Phase 3):**
-  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), `preprocess`, and `kinematics` blocks.
+- **`src/roi.py` (Layer 4 — Phase 4, `REVIEW`):**
+  - `load_roi_config(...)`, `load_roi_json(...)`, `detect_parked_tracks(...)`, `detect_short_tracks(...)`, `build_active_road_mask(...)`, `compute_loto_flow(...)`, `compute_roi_and_flow(...) -> tuple[pd.DataFrame, np.ndarray | None]`.
+  - Zero-config trajectory + DIP morphology (`MORPH_CLOSE` + `dilate`) active road mask, parked/short-track/border filters, perspective-aware Leave-One-Track-Out spatial flow field (`expected_heading_rad`, `flow_confidence`, `flow_cos_sim`), plus optional `configs/roi/*.json` polygon override (`cv2.pointPolygonTest`).
+  - CLI entrypoint (`python -m src.roi --kinematics-csv outputs/<clip>_kinematics.csv --video data/dev/<clip>.mp4 [--roi-json ...] [--save-csv ...]`).
+- **`src/anomalies.py` (Layer 5A — Phase 5, `REVIEW`):**
+  - `load_anomalies_config(...)`, `detect_wrong_way_events(...)`, `detect_sudden_decel_events(...)`, `detect_single_vehicle_anomalies(...)`, `events_to_dataframe(...)`.
+  - Emits unified event schema (`video_id, event_type, start_sec, peak_sec, end_sec, track_ids, dominant_classes, bbox, score, details`) with persistence, majority vote, min displacement, and split-ID temporal/spatial merging.
+  - CLI entrypoint (`python -m src.anomalies --tracks-csv outputs/<clip>_tracks.csv --video data/dev/<clip>.mp4 [--save-json ... --save-csv ...]`).
+- **`configs/default.yaml` (Central Config — Locked through Phase 5A):**
+  - Holds `detector` (`yolo26m.pt`, `imgsz: 960`, `conf: 0.20`, `iou: 0.70`, `agnostic_nms: true`, `device: "auto"`), `classes`, `tracker` (`bytetrack.yaml`), `preprocess`, `kinematics`, `roi`, and `anomalies` blocks.
 - **`experiments/phase2a_detector_benchmark.py` & `experiments/phase2b_tracker_benchmark.py` (Non-Prod Benchmarks):**
   - Phase 2A detector/NMS sweep and Phase 2B 6-tracker sweep + `agnostic_nms` / `gmc=none` / `--fair-finalists` ablations on `data/dev/`.
 
 ### Planned (`src/`)
-- **`src/roi.py` (Layer 4, Phase 4):** Hybrid JSON polygon ROI (OpenCV) + automatic `G x G` spatial flow direction grid + parked-vehicle filter.
-- **`src/anomalies.py` (Layer 5, Phases 5–6):**
-  - Single-vehicle (`5A`): `wrong_way` (cosine angle `< -0.5` + persistence + majority vote) and `sudden_decel` (moving precondition + scale-normalized negative longitudinal acceleration + relative speed drop).
+- **`src/anomalies.py` (Layer 5B extension, Phase 6):**
   - Pairwise + local DIP (`5B`): `near_miss` and `collision` using TTC/CPA + post-conflict tracking + localized `cv2.calcOpticalFlowFarneback` (union bbox + 20% margin) + local OSD (bbox area/aspect distortion) + local gradient/edge energy change.
 - **`src/eval.py` (Layer 6, Phase 7):** One-shot evaluation on sealed `data/test_25/` against `data/test_25/ground_truth.csv` (Precision, Recall, F1, PR-AUC, FAR, Gaussian `T`/`S`, FPS) + annotated demo video export (`supervision` + OpenCV).
 

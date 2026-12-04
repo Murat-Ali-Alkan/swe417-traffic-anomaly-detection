@@ -42,3 +42,32 @@ kinematics:
     motorcycle: 0.65
     truck: 1.35
     bus: 1.50
+
+roi:
+  parked_max_net_disp_scale: 0.80  # Yaşam boyu net yer değiştirme / medyan ölçek (park eşiği)
+  parked_max_p95_speed: 0.25       # Tepe (p95) hız eşiği (bl/s; kaza sonrası duran araçları korur)
+  min_track_duration_sec: 0.50     # Bundan kısa gürültü izleri akış referansına ve anomaliye girmez
+  road_disk_scale_ratio: 0.50      # Otomatik yol maskesi disk yarıçapı = 0.50 * scale_smooth
+  flow_min_speed: 0.20             # Akış yönü oylamasına girecek minimum hız (bl/s)
+  flow_radius_scale_mult: 1.15     # Perspektife duyarlı yerel arama yarıçapı = 1.15 * scale_smooth
+  flow_min_radius_px: 10.0         # Uzak perspektifte karşı şeride taşmayı önleyen alt sınır (px)
+  flow_max_radius_ratio: 0.12      # Maksimum arama yarıçapı = 0.12 * frame_width
+  flow_min_neighbor_tracks: 2      # Leave-One-Track-Out için en az benzersiz komşu araç sayısı
+  flow_min_consistency: 0.75       # Yön tutarlılığı R eşiği (çift yönlü/kavşak göbeği çekimserliği)
+  wrong_way_cos_thresh: -0.50      # CLI özet tanı eşiği (cos(phi) < -0.50 -> ~120°+ ters açı)
+
+anomalies:
+  wrong_way:
+    cos_thresh: -0.50              # Ters yön kosinüs eşiği (<= -0.50 -> ~120°+ sapma)
+    min_duration_sec: 0.70         # Ardışık minimum süre (0.3 sn'lik kısa kesişmeleri eler)
+    max_gap_sec: 0.35              # Aynı iz içinde 1-2 karelik kopma toleransı (sn)
+    min_majority_ratio: 0.55       # İz genelinde geçerli akış karelerinin >= %55'i ters yön olmalı
+    min_disp_scale: 1.00           # Olay penceresinde en az 1.0 araç boyu net yer değiştirme
+    merge_gap_sec: 1.50            # Parçalanmış yakın ters yön ID'lerini birleştirme zaman eşiği (sn)
+    merge_dist_scale: 3.50         # Birleştirme için uç-uca maksimum mesafe (araç boyu)
+  sudden_decel:
+    accel_thresh: -1.50            # Ölçek-normalize boylamasına ivme eşiği (bl/s²)
+    min_rel_speed_drop: 0.35       # Son 0.60 sn'de en az %35 bağıl hız düşüşü
+    min_speed_prev: 0.80           # Başlangıçta hareketli olma şartı (bl/s)
+    min_duration_sec: 0.25         # En az 0.25 sn sürmeli (tek karelik gürültüyü eler)
+    max_gap_sec: 1.00              # Aynı araçta <= 1.0 sn arayla gelen fren darbelerini birleştir

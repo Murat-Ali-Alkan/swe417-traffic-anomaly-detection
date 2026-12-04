@@ -3,14 +3,14 @@
 > **Amaç:** Ekibin herhangi bir üyesi projeye döndüğünde **1 dakikada** ortak hedefi, milestone durumunu ve kimin ne üzerinde çalıştığını görsün. *(Detaylı görev/Scope panosu: [04_TASK_BOARD.md](../agent/04_TASK_BOARD.md) | Kişisel handoff'lar: `docs/agent/handoffs/`)*
 
 ## Proje Özeti & Aktif Milestone
-- **Son Güncelleme:** 2026-12-03
-- **Aktif Sürüm / Faz:** Faz 3 — Yörünge Yumuşatma & Ölçek-Normalize Kinematik (`src/kinematics.py`)
-- **Ortak Hedef:** Kilitlenen Katman 1–2 (`src/detect_track.py`, `yolo26m @ 960, agnostic_nms=True, bytetrack.yaml`) çıktısı üzerine Faz 3 kinematik ve Faz 4 hibrit ROI/akış katmanlarını kurmak.
+- **Son Güncelleme:** 2026-12-04
+- **Aktif Sürüm / Faz:** Faz 5A (`src/anomalies.py` `REVIEW`) → Faz 6 — Etkileşimli Anomaliler (`near_miss` & `collision` + Lokal Farnebäck Optical Flow & OSD)
+- **Ortak Hedef:** Katman 0–5A (`preprocess`, `detect_track`, `kinematics`, `roi`, `wrong_way` + `sudden_decel`) tamamlandı ve videoda doğrulandı; sırada Faz 6 iki-araçlı etkileşim + lokal DIP katmanı var.
 
 ## Ekip Özeti (Tek Bakışta)
 | Geliştirici | Son Tamamlanan | Aktif Odak / Sıradaki Adım | Handoff |
 |---|---|---|---|
-| `@mur` | Faz 2B–2C & Faz 3 `src/kinematics.py` + `04_phase3_kinematics_demo.ipynb` (`dev_01`: 0 sahte fren, `dev_05`: `#77` tam isabet) | `smoke_test.py` ile `3.1` kapanışı → Faz 4 ROI (`4.1`) | [HANDOFF_mur.md](../agent/handoffs/HANDOFF_mur.md) |
+| `@mur` | Faz 4 `src/roi.py` & Faz 5A `src/anomalies.py` + `06_phase5_anomalies_demo.ipynb` (`dev_01`: 0, `dev_04`: 2 `wrong_way`, `dev_05`: 1 `sudden_decel`) | Faz 6 (`6.1`: `near_miss` & `collision`) + `smoke_test.py` & Clear Outputs ile `3.1`–`5.1` kapanışı | [HANDOFF_mur.md](../agent/handoffs/HANDOFF_mur.md) |
 | `@cey` | Ekip handoff yuvası hazırlandı | Yerel `.agent-me` (`cey`) + `smoke_test.py` → `04_TASK_BOARD.md`'den görev üstlenme | [HANDOFF_cey.md](../agent/handoffs/HANDOFF_cey.md) |
 | `@sud` | Ekip handoff yuvası hazırlandı | Yerel `.agent-me` (`sud`) + `smoke_test.py` → `04_TASK_BOARD.md`'den görev üstlenme | [HANDOFF_sud.md](../agent/handoffs/HANDOFF_sud.md) |
 
