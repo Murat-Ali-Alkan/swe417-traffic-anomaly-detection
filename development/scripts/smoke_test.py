@@ -58,7 +58,7 @@ def _get_package_version(module: object, dist_name: str) -> str:
 
 
 def _load_default_device_from_config() -> str:
-    config_path = Path(__file__).resolve().parent / "configs" / "default.yaml"
+    config_path = Path(__file__).resolve().parents[2] / "src" / "default.yaml"
     if not config_path.is_file():
         return "auto"
     try:

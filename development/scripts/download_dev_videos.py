@@ -130,7 +130,7 @@ def inspect_video(video_path: Path) -> dict[str, object]:
 
 def main() -> int:
     args = parse_args()
-    project_root = Path(__file__).resolve().parent
+    project_root = Path(__file__).resolve().parents[2]
     dev_dir = project_root / "data" / "dev"
     dev_dir.mkdir(parents=True, exist_ok=True)
 

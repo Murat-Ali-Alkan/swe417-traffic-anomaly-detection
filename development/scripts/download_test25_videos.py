@@ -379,7 +379,7 @@ def ensure_min_resolution(video_path: Path) -> bool:
 
 def main() -> int:
     args = parse_args()
-    project_root = Path(__file__).resolve().parent
+    project_root = Path(__file__).resolve().parents[2]
     verify_no_dev_overlap(project_root)
 
     test_dir = project_root / "data" / "test_25"

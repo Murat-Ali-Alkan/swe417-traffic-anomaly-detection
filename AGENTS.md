@@ -1,19 +1,18 @@
-# Agent Entrypoint — SWE 417 Project-9 (Traffic Anomaly Detection)
+# AGENTS.md — SWE 417 Project-9 (Traffic Anomaly Detection)
 
-Every AI agent assisting any developer in this repository MUST load context from **`docs/agent/00_START_HERE.md`** before making changes.
+Final pipeline & presentation repository for fixed-CCTV intersection anomaly detection (`collision`, `near_miss`, `sudden_decel`, `wrong_way`).
 
-## Boot Read Order
-1. `.agent-me` *(local gitignored file)* — Identify the active developer `<handle>` (`mur`, `cey`, `sud`; if missing, **ask before editing**)
-2. `docs/agent/00_START_HERE.md` — Project router, developer roster, and team coordination protocol
-3. `docs/agent/handoffs/HANDOFF_<handle>.md` — Active developer's latest session state and next step
-4. `docs/agent/04_TASK_BOARD.md` — Shared roadmap, active tasks, `Owner` / `Branch` / `Scope` locks, and gates
-5. `docs/agent/02_STANDARDS_AND_INVARIANTS.md` — Shared standards, **Red Lines** (incl. Data Leakage), Git rules, and DoD
+## Active Layout
+- `src/` — Final concise pipeline + single config `src/default.yaml` (`preprocess`, `detect_track`, `kinematics`, `roi`, `local_dip`, `anomalies`, `visualizer`, `eval`)
+- `data/` — Raw datasets (`dev/` for calibration, `test_25/` + `ground_truth.csv` for evaluation only)
+- `outputs/` — Fully gitignored runtime outputs (`videos/`, `evaluation/`)
+- `sunum_rehberi/` — Whole-team presentation guides (`00_hap_bilgiler.md`, `01_kod_haritasi.md`, `02_algoritma_anlatimi.md`, `03_hoca_soru_cevap.md`)
+- `demo_dev.ipynb` & `demo_test25.ipynb` — Root interactive presentation & evaluation notebooks
+- `development/` — **LEGACY ARCHIVE (DO NOT TOUCH):** Do not read, modify, or rely on anything inside `development/` unless the user explicitly asks about historical benchmarks or old scripts.
 
-## Working Rules
-- **Respect locks & warn on shared files:** Never edit files locked in another developer's `Scope` silently. For shared files (`src/`, `configs/`, `docs/`), **warn the user on overlap** and use a feature branch (`feat/<handle>/<slug>`).
-- **Zero-conflict handoffs:** Write session handoffs ONLY to `docs/agent/handoffs/HANDOFF_<handle>.md`. Never edit another developer's handoff file.
-- **Conflict safety:** NEVER auto-resolve a Git merge conflict without first summarizing both sides and getting explicit user approval.
-- **Portable paths & rigor:** Never hardcode machine-specific absolute paths (`C:\Users\...`); never state unverified guesses as confirmed facts.
-- **Manual docs commands only:** NEVER run `!teamdocs-help`, `!teamdocs-init`, `!teamdocs-sync`, `!teamdocs-handoff`, `!teamdocs-dispatch`, or `!teamdocs-audit` automatically.
-- **Human docs boundary:** Do NOT auto-read `docs/human/` at session start; update only when wrapping up, logging a major decision, or explicitly asked.
-- **Verification:** Never mark a task `DONE` without running the DoD check in `02_STANDARDS_AND_INVARIANTS.md`.
+## Guardrails
+- **Keep `src/` Simple & Student-Readable:** This is an introductory DIP/CV course project. Never add CLI `argparse` boilerplate, intermediate CSV/track caches, or duplicated config dicts; read all parameters from `src/default.yaml` via `load_config()`.
+- **Sync Presentation Line Links:** Whenever edits shift line numbers in `src/*.py`, verify and update the `#Lxx` links in `sunum_rehberi/01_kod_haritasi.md`, `02_algoritma_anlatimi.md`, and `03_hoca_soru_cevap.md`.
+- **No Data Leakage:** Never tune thresholds or logic on `data/test_25/`; `test_25` is strictly evaluation-only (`system_truth.csv` must match the exact 6-column `ground_truth.csv` schema).
+- **Clean Git:** Never commit `outputs/`, `*.mp4`, or `*.pt`; always clear cell outputs before committing `.ipynb` files.
+- **Portable & Verified:** Never hardcode machine-specific paths (`C:\Users\...`), never claim checks passed without running them, and never force-push or auto-resolve merge conflicts without explicit user approval.

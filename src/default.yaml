@@ -52,7 +52,7 @@ roi:
   flow_radius_scale_mult: 1.15     # Perspektife duyarlı yerel arama yarıçapı = 1.15 * scale_smooth
   flow_min_radius_px: 10.0         # Uzak perspektifte karşı şeride taşmayı önleyen alt sınır (px)
   flow_max_radius_ratio: 0.12      # Maksimum arama yarıçapı = 0.12 * frame_width
-  flow_min_neighbor_tracks: 2      # Leave-One-Track-Out için en az benzersiz komşu araç sayısı
+  flow_min_neighbor_tracks: 3      # Leave-One-Track-Out için en az benzersiz komşu araç sayısı (seyrek 2-yönlü yol FP koruması)
   flow_min_consistency: 0.75       # Yön tutarlılığı R eşiği (çift yönlü/kavşak göbeği çekimserliği)
   wrong_way_cos_thresh: -0.50      # CLI özet tanı eşiği (cos(phi) < -0.50 -> ~120°+ ters açı)
 
