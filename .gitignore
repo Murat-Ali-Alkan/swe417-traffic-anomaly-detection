@@ -46,9 +46,11 @@ desktop.ini
 *.flv
 *.webm
 
-# Veri ve çıktı klasörleri (.gitkeep yer tutucuları hariç)
+# Veri ve çıktı klasörleri (.gitkeep ve etiket/kaynak CSV yer tutucuları hariç)
 data/dev/*
 !data/dev/.gitkeep
+!data/dev/ground_truth.csv
+!data/dev/sources.csv
 data/test_25/*
 !data/test_25/.gitkeep
 !data/test_25/ground_truth.csv
@@ -59,4 +61,5 @@ runs/
 # Local per-developer agent identity & personal study notes
 .agent-me
 local-notes/
+local-deneme/
 

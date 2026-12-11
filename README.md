@@ -6,13 +6,49 @@
 
 ---
 
+## Güncel Ekip İş Bölümü (Önce Görev 1, Sonra Paralel Görev 2 & 3)
+
+| Görev | Sorumlu | Görev Dokümanı | Branch |
+|---|---|---|---|
+| **Görev 1 — İlk Adım / Ön Koşul (Öğrenme Koçu & Savunma)** | Tüm Ekip (`@mur`, `@cey`, `@sud`) | **[04_ogrenme_kocu_agent.md](sunum_rehberi/04_ogrenme_kocu_agent.md)** | *(yalnızca yerel `local-deneme/`)* |
+| **Görev 2 — `data/dev/` Genişletme & v2 İyileştirme** | Takım Üyesi A | **[V2_IMPROVEMENT_TASK.md](V2_IMPROVEMENT_TASK.md)** | `feat/<isim>/v2-improvement` |
+| **Görev 3 — 3 Literatür Baseline Kıyaslaması** | Takım Üyesi B | **[BASELINE_TASK.md](BASELINE_TASK.md)** | `feat/<isim>/baselines` |
+
+> Önce herkes **Görev 1** ile `src/` akışına hâkim olur. Ardından Görev 2 ve Görev 3 **0 ortak `.py`/`.ipynb` dosyası** ile tamamen paralel yürür; ikisi `main`'e birleştiğinde final `demo_test25.ipynb` koşusu alınır.
+
+### AI Agent ile 10 Saniyede Başla (Kopyala-Yapıştır Prompt)
+
+Repoyu yeni çektiysen kendi AI agent'ına doğrudan şu mesajı yapıştır:
+
+```text
+Bu projeye yeni katılan bir takım üyesiyim ve önce sisteme gerçekten hâkim olmak istiyorum.
+Önce yalnızca şu 4 dosyayı oku (development/ klasörüne dokunma):
+- Proje/Codes/AGENTS.md
+- Proje/Codes/README.md
+- Proje/Codes/sunum_rehberi/00_hap_bilgiler.md
+- Proje/Codes/sunum_rehberi/04_ogrenme_kocu_agent.md
+
+Ardından bana DIP/CV dersini ilk kez alan bir öğrenciye anlatır gibi, teknik terimleri parantez içinde günlük dille açarak çok kısa ve samimi bir Türkçe ile:
+1) Projenin ne yaptığını ve src/ akışını en fazla 5 kısa maddede özetle,
+2) Takım iş bölümünü tek bakışta göster (Önce herkes Görev 1: Öğrenme Koçu; ardından paralel Görev 2: v2 İyileştirme veya Görev 3: 3 Literatür Baseline),
+3) Bilgisayarımda dip-project ortamı ile data/dev/ videolarının hazır olup olmadığını tek satırda kontrol et,
+4) Görev 1 (04_ogrenme_kocu_agent.md) ile nasıl başlamak istediğimi sor:
+   - A) Mod 1: Kodlayarak Mini-Lab (local-deneme/ içinde adım adım)
+   - B) Mod 2: Hızlı Dosya Dosya Kod Turu
+   - C) Görev 1'i zaten bitirdim, artık Görev 2 veya Görev 3'e geçmek istiyorum
+Cevabımı bekle; seçtiğimde yalnızca o görevin .md kurallarına, izinli dosya sınırına ve sıfır data/test_25/ sızıntısı kuralına uyarak adım adım ilerle.
+```
+
+---
+
 ## Ekip & Sunum Rehberi (`sunum_rehberi/`)
 
-Projeyi ilk kez açan ekip arkadaşları veya canlı sunum sırasındaki sorular için 4 kısa rehber:
+Projeyi ilk kez açan ekip arkadaşları veya canlı sunum sırasındaki sorular için 5 kısa rehber:
 - **[00_hap_bilgiler.md](sunum_rehberi/00_hap_bilgiler.md)** — 10 satırda *"Ne için ne kullandık?"* (en kritik teknolojilerin ezber kartı).
 - **[01_kod_haritasi.md](sunum_rehberi/01_kod_haritasi.md)** — Canlı sunumda hoca sorusuna göre **1 tıkla tam kod satırına** zıplama tablosu.
 - **[02_algoritma_anlatimi.md](sunum_rehberi/02_algoritma_anlatimi.md)** — Günlük hayat benzetmeleri ve Mermaid şemalarıyla sıfırdan tüm katmanların anlatımı.
 - **[03_hoca_soru_cevap.md](sunum_rehberi/03_hoca_soru_cevap.md)** — Savunmada gelmesi en olası 15 soru, kısa net cevapları ve doğrudan kod kanıtları.
+- **[04_ogrenme_kocu_agent.md](sunum_rehberi/04_ogrenme_kocu_agent.md)** — Ekip üyeleri ve AI agent'ları için 3 modlu etkileşimli öğrenme koçu (Mini-Lab, Kod Turu ve Canlı Hoca Provası).
 
 ---
 
@@ -32,7 +68,9 @@ Proje/Codes/
 │   └── eval.py                 # Ground Truth vs. 6 sütunlu system_truth.csv değerlendirme & PNG grafikler
 ├── data/                       # Ham giriş videoları (.gitignore'da: dev/ ve test_25/ + ground_truth.csv)
 ├── outputs/                    # Üretilen tüm çıktılar (.gitignore'da: videos/ ve evaluation/)
-├── sunum_rehberi/              # Ekip çalışma ve canlı sunum rehberleri (4 kısa .md)
+├── sunum_rehberi/              # Ekip çalışma, canlı kod haritası ve AI öğrenme koçu (5 kısa .md)
+├── V2_IMPROVEMENT_TASK.md      # Görev 2 devri: data/dev/ genişletme + 3 yeni fizik kuralı + v2 rehberi
+├── BASELINE_TASK.md            # Görev 3 devri: 3 bağımsız literatür baseline kıyaslama planı
 ├── development/                # Legacy geliştirme arşivi (eski faz dokümanları, benchmarklar ve indirme betikleri)
 ├── demo_dev.ipynb              # data/dev/ için tek/toplu interaktif sunum defteri
 ├── demo_test25.ipynb           # data/test_25/ için canlı demo, 25 video koşusu + 1 sn sunum panosu

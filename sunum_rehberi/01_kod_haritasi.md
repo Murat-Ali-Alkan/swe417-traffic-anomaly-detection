@@ -45,3 +45,4 @@
 - **[00_hap_bilgiler.md](00_hap_bilgiler.md)** — Tek satırda *"Ne için ne kullandık?"* (tüm `src/` modüllerinin ezber/flashcard özeti).
 - **[02_algoritma_anlatimi.md](02_algoritma_anlatimi.md)** — Sıfırdan başlayanlar için günlük hayat benzetmeleri ve Mermaid şemalarıyla tüm katmanların sade anlatımı.
 - **[03_hoca_soru_cevap.md](03_hoca_soru_cevap.md)** — Hocanın sorabileceği 15 zorlayıcı soru ve hazır net savunma cevapları.
+- **[04_ogrenme_kocu_agent.md](04_ogrenme_kocu_agent.md)** — Ekip ve AI agent'lar için 3 modlu etkileşimli öğrenme koçu (`local-deneme/` Mini-Lab, Kod Turu, Hoca Provası).
