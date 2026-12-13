@@ -71,6 +71,11 @@ anomalies:
     min_speed_prev: 0.80           # Başlangıçta hareketli olma şartı (bl/s)
     min_duration_sec: 0.25         # En az 0.25 sn sürmeli (tek karelik gürültüyü eler)
     max_gap_sec: 1.00              # Aynı araçta <= 1.0 sn arayla gelen fren darbelerini birleştir
+    require_in_roi: true           # v2: Yol dışı / otopark araçlarını ani yavaşlamadan eler
+    group_decel_window_sec: 1.00   # v2: Kırmızı ışık / kuyruk kontrolü zaman penceresi (±sn)
+    group_decel_accel_thresh: -0.60 # v2: Diğer araçların eşzamanlı yavaşlama ivme eşiği (bl/s²)
+    group_decel_min_count: 2       # v2: Aynı yönde >= 2 başka araç yavaşlıyorsa kuyruk sayıp ele
+    group_decel_cos_thresh: 0.30   # v2: Aynı yön filtresi için yön kosinüsü eşiği (~72° içi)
   near_miss:
     min_scale_px: 24.0             # Ufukta çöken aşırı küçük kutuları çift etkileşimden eler (px)
     max_pair_dist_bl: 3.50         # Çift arama üst sınırı (araç boyu)
@@ -120,3 +125,20 @@ anomalies:
     blind_pad_ratio: 0.65          # Blind-impact enkaz çevresi arama marjı (%65)
     max_crop_side_px: 160          # Hızlı ve çözünürlükten bağımsız DIP crop üst boyutu (px)
     min_baseline_frames: 3         # Sahte video-başı oran patlamasını önleyen taban kare alt sınırı
+  single_vehicle_collision:
+    enabled: true                  # v2: Direk/bariyer/kaldırım tek araçlı çarpışma kuralı
+    min_scale_px: 26.0             # Çok uzak/küçük kutuları tek-araç darbe kontrolünden eler (px)
+    min_pre_speed: 0.90            # Darbe öncesi minimum seyir hızı (bl/s)
+    post_stop_speed: 0.30          # Darbe sonrası durma tavanı (bl/s)
+    post_collapse_ratio: 0.25      # Veya ön hızın <= %25'ine aniden çöküş
+    min_accel_thresh: -1.80        # Darbe anında minimum sert boylamasına yavaşlama (bl/s²)
+    osd_scale_thresh: 0.22         # Tek-araç darbe şekil bozulması ölçek eşiği
+    osd_aspect_thresh: 0.30        # Tek-araç darbe en-boy oranı bozulma eşiği
+    dip_of_delta_thresh: 3.50      # Lokal Farnebäck darbe patlaması eşiği
+    dip_grad_delta_thresh: 2.50    # Lokal Sobel kenar patlaması eşiği
+    dip_chaos_thresh: 0.40         # Lokal Farnebäck yön kaosu eşiği
+  cross_class_suppression:
+    enabled: true                  # v2: Çarpışma/ramak kala anındaki ayrı sudden_decel alarmını bastır
+    suppress_window_sec: 1.80      # Baskılama zaman penceresi (±sn)
+    suppress_iou_thresh: 0.15      # Ortak track_id yoksa olay kutusu örtüşme eşiği
+    suppress_by_classes: ["collision", "near_miss"] # Hangi üst sınıflar sudden_decel'i bastırır

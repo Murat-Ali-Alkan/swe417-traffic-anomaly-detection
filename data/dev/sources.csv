@@ -1,0 +1,26 @@
+filename,category,source,url_or_id,notes
+dev_01_normal.mp4,normal,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_02_collision.mp4,collision,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_03_nearmiss.mp4,near_miss,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_04_wrongway.mp4,wrong_way,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_05_decel.mp4,sudden_decel;near_miss,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_06_dark.mp4,sudden_decel;near_miss,existing_dev_v1,download_dev_videos.py,Original dev v1 clip
+dev_07_normal_road.mp4,normal,youtube,https://www.youtube.com/watch?v=wqctLW0Hb_0,0:00-0:25
+dev_08_normal_junction.mp4,normal,youtube,https://www.youtube.com/watch?v=_5nGL47gNzo,0:00-0:25
+dev_09_decel_night.mp4,sudden_decel,youtube,https://www.youtube.com/watch?v=UXy4C9neOgA,full (dark)
+dev_10_decel_cand.mp4,collision,youtube,https://www.youtube.com/watch?v=YF_DzoTDO-0,full (sideswipe)
+dev_11_collision_tbone.mp4,collision,youtube,https://www.youtube.com/watch?v=THgDkqgU108,full (t-bone)
+dev_13_collision_nov1.mp4,collision,youtube,https://www.youtube.com/watch?v=ymC8O3tOHoM,2:44-3:02
+dev_14_collision_nov2_night.mp4,collision,youtube,https://www.youtube.com/watch?v=ymC8O3tOHoM,3:10-3:33 (night)
+dev_15_collision_nov3_moto.mp4,collision,youtube,https://www.youtube.com/watch?v=ymC8O3tOHoM,3:38-3:58 (motorcycle)
+dev_16_collision_sep1.mp4,collision,youtube,https://www.youtube.com/watch?v=NC5_aWtkUOk,0:37-0:57
+dev_17_collision_sep2.mp4,collision,youtube,https://www.youtube.com/watch?v=NC5_aWtkUOk,1:53-2:13
+dev_18_collision_sep3_single.mp4,collision,youtube,https://www.youtube.com/watch?v=NC5_aWtkUOk,2:40-3:17 (single-vehicle bus)
+dev_19_collision_sep4_single.mp4,collision,youtube,https://www.youtube.com/watch?v=NC5_aWtkUOk,4:06-4:23 (single-vehicle)
+dev_20_nearmiss_1.mp4,near_miss,youtube,https://www.youtube.com/watch?v=0QqeIUS1kFs,0:26-0:46
+dev_21_nearmiss_2.mp4,near_miss,youtube,https://www.youtube.com/watch?v=0QqeIUS1kFs,0:49-1:00
+dev_22_normal_highway.mp4,normal,youtube,https://www.youtube.com/watch?v=MNn9qKG2UFI,0:10-0:35
+dev_23_normal_junction2.mp4,normal,youtube,https://www.youtube.com/watch?v=BrjbtBGPDIk,0:25-0:45
+dev_24_decel_seattle.mp4,sudden_decel,youtube,https://www.youtube.com/watch?v=E-l2laFYqWo,1:48-2:07
+dev_25_wrongway_1.mp4,wrong_way,youtube,https://www.youtube.com/watch?v=OTdfprAdt8I,1:02-1:16
+dev_26_wrongway_2.mp4,wrong_way,youtube,https://www.youtube.com/watch?v=OTdfprAdt8I,2:17-2:34
