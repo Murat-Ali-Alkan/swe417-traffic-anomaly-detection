@@ -6,7 +6,7 @@
 
 ### S1. "Bu bir Digital Image Processing dersi; sadece hazır YOLO mu kullandınız, klasik DIP nerede?"
 **Cevap:** Hayır — YOLO yalnızca araçların ham konumlarını veren bir ön-algılayıcıdır. Asıl karar mekanizması klasik görüntü işleme ve sinyal işleme yöntemlerine dayanır: ardışık kare farkıyla donmuş kare eleme (`cv2.absdiff`), Medyan + Savitzky-Golay sinyal yumuşatma, OpenCV morfolojisiyle (`MORPH_CLOSE` + `dilate`) otomatik yol maskesi çıkarma ve çarpışma doğrulamasında lokal **Farnebäck Optical Flow** + **Sobel kenar enerjisi**.  
-**Kod kanıtı:** [`preprocess.py#L49`](../src/preprocess.py#L49) · [`roi.py#L52`](../src/roi.py#L52) · [`local_dip.py#L130`](../src/local_dip.py#L130)
+**Kod kanıtı:** [`preprocess.py#L49`](../src/preprocess.py#L49) · [`roi.py#L52`](../src/roi.py#L52) · [`local_dip.py#L137`](../src/local_dip.py#L137)
 
 ---
 
@@ -54,25 +54,25 @@
 
 ### S9. "İki aracın 2D kutusu yan açıdan üst üste bindiğinde (IoU > 0) bunu gerçek çarpışmadan nasıl ayırıyorsunuz?"
 **Cevap:** 2D kutu örtüşmesi tek başına çarpışma sayılmaz. Gerçek çarpışma için **3 katmanlı doğrulama** gerekir: (1) temas + yaklaşma hızı, (2) hızlı aracın olay sonrasında momentumunun çökmesi veya izinin kaybolması, (3) olay kutusu etrafında lokal **Farnebäck Optical Flow + Sobel kenar enerjisi** sıçraması (veya kutu şekil bozulması OSD). Yan şeritten geçip giden araçlarda momentum çöküşü ve akış kaosu olmadığı için elenir.  
-**Kod kanıtı:** [`anomalies.py#L305`](../src/anomalies.py#L305) · [`local_dip.py#L130`](../src/local_dip.py#L130)
+**Kod kanıtı:** [`anomalies.py#L388`](../src/anomalies.py#L388) · [`local_dip.py#L137`](../src/local_dip.py#L137)
 
 ---
 
 ### S10. "`near_miss` ile `collision` arasındaki sınırı nasıl çiziyorsunuz?"
 **Cevap:** `near_miss`'te iki hareketli araç kısa sürede kesişecek bir rotaya girer (`TTC <= 1.5s`, `CPA <= 0.35 bl`) ve en az biri kaçınma freni/savrulması yapar ama fiziksel darbe (lokal Optical Flow + Sobel patlaması) oluşmaz. Eğer aynı zaman ve araçlarda `collision` doğrulandıysa, NMS aşaması `near_miss`'i otomatik bastırır ve olayı tek bir `collision` olarak raporlar.  
-**Kod kanıtı:** [`anomalies.py#L183`](../src/anomalies.py#L183) · [`anomalies.py#L277`](../src/anomalies.py#L277)
+**Kod kanıtı:** [`anomalies.py#L206`](../src/anomalies.py#L206) · [`anomalies.py#L300`](../src/anomalies.py#L300)
 
 ---
 
 ### S11. "Gece far parlaması veya hareket bulanıklığında YOLO çarpışan araçları göremezse sistem kör mü kalıyor?"
 **Cevap:** Hayır. Bu durum için `src/local_dip.py` içinde **`blind_dip` (enkaz kurtarma)** mekanizması var. Çarpma anında YOLO 0 tespit verse bile hemen ardından aktif yol ortasında kalıcı duran araç/enkaz belirdiğinde, sistem o bölgenin 6 saniye öncesine dönüp piksel tabanlı **Farnebäck Optical Flow + Sobel** darbe patlamasını yakalıyor ve en yüksek akış enerjisinin (`92. yüzdelik`) olduğu noktayı kaza bölgesi olarak işaretliyor.  
-**Kod kanıtı:** [`local_dip.py#L27`](../src/local_dip.py#L27) · [`local_dip.py#L130`](../src/local_dip.py#L130)
+**Kod kanıtı:** [`local_dip.py#L27`](../src/local_dip.py#L27) · [`local_dip.py#L137`](../src/local_dip.py#L137)
 
 ---
 
 ### S12. "Neden Optical Flow'u tüm kareye değil de sadece aday kutulara uyguladınız?"
 **Cevap:** Tüm 1080p karede yoğun Farnebäck akışı hesaplamak hem çok yavaştır (FPS'i düşürür) hem rüzgârda sallanan ağaçlar/far parlamaları yüzünden gürültü üretir. Yalnızca temas/enkaz şüphesi olan küçük bölgede (`max 160 px` kırpma) çalıştırarak hem gerçek zamanlı hızı koruduk hem sinyal-gürültü oranını çok yükselttik.  
-**Kod kanıtı:** [`local_dip.py#L130`](../src/local_dip.py#L130)
+**Kod kanıtı:** [`local_dip.py#L137`](../src/local_dip.py#L137)
 
 ---
 
@@ -90,4 +90,4 @@
 
 ### S15. "Videoda yazan `score=0.84` / `0.94` puanları nereden geliyor? Yapay zeka olasılığı mı?"
 **Cevap:** Hayır, bu bir sinir ağı olasılığı değil; **kural tabanlı şiddet/güven puanıdır (0–1)**. Sistem önce katı fizik + DIP kurallarıyla olayın varlığına karar verir, ardından olayın eşikleri ne kadar güçlü aştığını ağırlıklı toplamla özetler: `wrong_way` için açı×akış tutarlılığı×süre; `sudden_decel` için `%55` ivme + `%45` hız kaybı; `near_miss` için `%35` TTC + `%30` CPA + `%35` kaçınma freni; `collision` için taban puan + lokal Farnebäck/Sobel darbe şiddeti (+ IoU).  
-**Kod kanıtı:** [`anomalies.py#L91`](../src/anomalies.py#L91) · [`#L139`](../src/anomalies.py#L139) · [`#L328`](../src/anomalies.py#L328) · [`#L334`](../src/anomalies.py#L334) · [`#L341`](../src/anomalies.py#L341)
+**Kod kanıtı:** [`anomalies.py#L91`](../src/anomalies.py#L91) · [`#L162`](../src/anomalies.py#L162) · [`#L413`](../src/anomalies.py#L413) · [`#L419`](../src/anomalies.py#L419) · [`#L427`](../src/anomalies.py#L427) · [`#L434`](../src/anomalies.py#L434)

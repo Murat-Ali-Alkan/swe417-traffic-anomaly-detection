@@ -8,7 +8,7 @@
 
 1. **Adım 1 (2 dk) — Genel Haritayı Gör:** [`00_hap_bilgiler.md`](00_hap_bilgiler.md) içindeki 10 satırlık teknoloji özetini oku.
 2. **Adım 2 (~60 dk) — Kodun Kalbini Öğren:** Kendi AI agent'ınla **Mod 1** *(Mini-Lab: 5 çekirdek mekanizmayı `local-deneme/` içinde kodlayarak öğren)* veya zamanın darsa **Mod 2** *(Dosya Dosya Kod Turu)* uygula.
-3. **Adım 3 (Uygulama) — Üstlendiğin Görevi Yap:** Görev 2 ([`../V2_IMPROVEMENT_TASK.md`](../V2_IMPROVEMENT_TASK.md)) veya Görev 3 ([`../BASELINE_TASK.md`](../BASELINE_TASK.md)) üzerinden kendi katkını geliştirirken sistemin tamamını pratikte pekiştir.
+3. **Adım 3 (Uygulama) — Üstlendiğin Görevi Yap:** Görev 2 ([`../V2_IMPROVEMENT_TASK.md`](../V2_IMPROVEMENT_TASK.md) · v2 kuralları ve savunma özeti için [`05_v2_iyilestirmeler_ve_kurallar.md`](05_v2_iyilestirmeler_ve_kurallar.md)) veya Görev 3 ([`../BASELINE_TASK.md`](../BASELINE_TASK.md)) üzerinden kendi katkını geliştirirken sistemin tamamını pratikte pekiştir.
 4. **Adım 4 (15 dk) — Savunma Provası Yap:** Agent'ına **Mod 3** *(Hoca Provası)* açtır; 6–8 soruluk canlı denemeyle eksiklerini gör ve kapat.
 
 ---
@@ -52,8 +52,8 @@ Bir ekip üyesi projeyi öğrenmek, mini-lab yapmak veya sunum provası yapmak i
 | **Lab 1** | `lab1_absdiff.py` | `dev_01_normal.mp4` | Ardışık gri kare farkını (`cv2.absdiff`) hesaplayıp donmuş/hareketli kare farkını yazdırmak. | [`src/preprocess.py#L49`](../src/preprocess.py#L49) |
 | **Lab 2** | `lab2_kinematics.py` | `dev_05_decel.mp4` | Tek bir aracın ham konum farkı ivmesi ile `median_filter` + `savgol_filter` (`bl/s`) ivmesini karşılaştırmak. | [`src/kinematics.py#L63`](../src/kinematics.py#L63) · [`#L79`](../src/kinematics.py#L79) |
 | **Lab 3** | `lab3_roi_loto.py` | `dev_04_wrongway.mp4` | Hareketli araç noktalarından `MORPH_CLOSE` + `dilate` yol maskesi çizmek ve ters giden aracın kosinüsünü ölçmek. | [`src/roi.py#L52`](../src/roi.py#L52) · [`#L57`](../src/roi.py#L57) |
-| **Lab 4** | `lab4_ttc_cpa.py` | `dev_03_nearmiss.mp4` | İki yaklaşan aracın konum + hız vektörlerinden `t_cpa` (TTC) ve `d_cpa` (CPA) değerini hesaplamak. | [`src/anomalies.py#L183`](../src/anomalies.py#L183) |
-| **Lab 5** | `lab5_flow_sobel.py` | `dev_02_collision.mp4` | 18–20. saniyelerdeki darbe bölgesinde `cv2.calcOpticalFlowFarneback` + `cv2.Sobel` çalıştırıp ısı haritası/sıçrama görmek. | [`src/local_dip.py#L130`](../src/local_dip.py#L130) |
+| **Lab 4** | `lab4_ttc_cpa.py` | `dev_03_nearmiss.mp4` | İki yaklaşan aracın konum + hız vektörlerinden `t_cpa` (TTC) ve `d_cpa` (CPA) değerini hesaplamak. | [`src/anomalies.py#L206`](../src/anomalies.py#L206) |
+| **Lab 5** | `lab5_flow_sobel.py` | `dev_02_collision.mp4` | 18–20. saniyelerdeki darbe bölgesinde `cv2.calcOpticalFlowFarneback` + `cv2.Sobel` çalıştırıp ısı haritası/sıçrama görmek. | [`src/local_dip.py#L137`](../src/local_dip.py#L137) |
 | *Bonus A* | *(5 dk okuma)* | — | `YOLO26m @ 960`, `agnostic_nms=True` ve `dominant_class` çoğunluk oylaması neden var? | [`src/detect_track.py#L65`](../src/detect_track.py#L65) |
 | *Bonus B* | *(5 dk okuma)* | — | 6 sütunlu `system_truth.csv`, `±2.0s` eşleşme, `FAR` ve zaman-eşleşmeli Confusion Matrisi nasıl çalışır? | [`src/eval.py#L134`](../src/eval.py#L134) |
 

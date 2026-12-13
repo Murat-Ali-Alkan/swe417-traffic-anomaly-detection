@@ -59,43 +59,44 @@ roi:
 anomalies:
   wrong_way:
     cos_thresh: -0.50              # Ters yön kosinüs eşiği (<= -0.50 -> ~120°+ sapma)
-    min_duration_sec: 0.70         # Ardışık minimum süre (0.3 sn'lik kısa kesişmeleri eler)
+    min_duration_sec: 1.40         # v2: Ardışık minimum süre (kavşak içi kısa dönüşleri eler)
     max_gap_sec: 0.35              # Aynı iz içinde 1-2 karelik kopma toleransı (sn)
-    min_majority_ratio: 0.55       # İz genelinde geçerli akış karelerinin >= %55'i ters yön olmalı
-    min_disp_scale: 1.00           # Olay penceresinde en az 1.0 araç boyu net yer değiştirme
-    merge_gap_sec: 1.50            # Parçalanmış yakın ters yön ID'lerini birleştirme zaman eşiği (sn)
-    merge_dist_scale: 3.50         # Birleştirme için uç-uca maksimum mesafe (araç boyu)
+    min_majority_ratio: 0.75       # v2: İz genelinde geçerli akış karelerinin >= %75'i ters yön olmalı
+    min_disp_scale: 1.80           # v2: Olay penceresinde en az 1.8 araç boyu net yer değiştirme
+    merge_gap_sec: 4.50            # v2: Parçalanmış yakın ters yön ID'lerini birleştirme zaman eşiği (sn)
+    merge_dist_scale: 8.00         # v2: Birleştirme için uç-uca maksimum mesafe (araç boyu)
   sudden_decel:
-    accel_thresh: -1.50            # Ölçek-normalize boylamasına ivme eşiği (bl/s²)
-    min_rel_speed_drop: 0.35       # Son 0.60 sn'de en az %35 bağıl hız düşüşü
-    min_speed_prev: 0.80           # Başlangıçta hareketli olma şartı (bl/s)
-    min_duration_sec: 0.25         # En az 0.25 sn sürmeli (tek karelik gürültüyü eler)
+    accel_thresh: -1.85            # v2: Ölçek-normalize boylamasına ivme eşiği (bl/s²; normal freni eler)
+    min_rel_speed_drop: 0.42       # v2: Son 0.60 sn'de en az %42 bağıl hız düşüşü
+    min_speed_prev: 0.90           # v2: Başlangıçta hareketli olma şartı (bl/s)
+    min_duration_sec: 0.30         # v2: En az 0.30 sn sürmeli (kısa gürültüyü eler)
     max_gap_sec: 1.00              # Aynı araçta <= 1.0 sn arayla gelen fren darbelerini birleştir
     require_in_roi: true           # v2: Yol dışı / otopark araçlarını ani yavaşlamadan eler
     group_decel_window_sec: 1.00   # v2: Kırmızı ışık / kuyruk kontrolü zaman penceresi (±sn)
-    group_decel_accel_thresh: -0.60 # v2: Diğer araçların eşzamanlı yavaşlama ivme eşiği (bl/s²)
-    group_decel_min_count: 2       # v2: Aynı yönde >= 2 başka araç yavaşlıyorsa kuyruk sayıp ele
+    group_decel_accel_thresh: -0.75 # v2: Diğer araçların eşzamanlı yavaşlama ivme eşiği (bl/s²)
+    group_decel_min_count: 3       # v2: Aynı yönde >= 3 başka araç yavaşlıyorsa kırmızı ışık kuyruğu sayıp ele
     group_decel_cos_thresh: 0.30   # v2: Aynı yön filtresi için yön kosinüsü eşiği (~72° içi)
   near_miss:
     min_scale_px: 24.0             # Ufukta çöken aşırı küçük kutuları çift etkileşimden eler (px)
+    min_duration_sec: 0.25         # v2: 1-3 karelik anlık yakınlaşma gürültüsünü eler (sn)
     max_pair_dist_bl: 3.50         # Çift arama üst sınırı (araç boyu)
-    max_min_dist_bl: 2.00          # Olay boyunca ulaşılan en yakın gerçek mesafe üst sınırı (bl)
+    max_min_dist_bl: 1.80          # v2: Olay boyunca ulaşılan en yakın gerçek mesafe üst sınırı (bl)
     max_gap_sec: 0.50              # Aday pencere içi kopma toleransı (sn)
-    ttc_thresh: 1.50               # En yakın yaklaşma zamanı (t_CPA) üst eşiği (sn)
-    cpa_dist_bl: 0.35              # Tahmini en yakın geçiş mesafesi (d_CPA) üst eşiği (bl)
+    ttc_thresh: 1.05               # v2: En yakın yaklaşma zamanı (t_CPA) üst eşiği (sn)
+    cpa_dist_bl: 0.25              # v2: Tahmini en yakın geçiş mesafesi (d_CPA) üst eşiği (bl)
     min_closing_speed: 1.00        # Minimum yaklaşma hızı (bl/s)
-    min_pre_speed_both: 0.45       # Her iki aracın çatışma öncesi minimum hızı (bl/s)
-    min_pre_speed_fast: 0.80       # Hızlı aracın çatışma öncesi minimum hızı (bl/s)
-    max_iou: 0.40                  # Yan açı perspektif örtüşme tavanı (çarpışma ayrı filtrelenir)
-    evasive_accel_thresh: -1.20    # Bileşik kaçınma freni ivme eşiği (bl/s²)
-    evasive_rel_drop: 0.40         # Bileşik kaçınma freni bağıl hız düşüşü eşiği
+    min_pre_speed_both: 0.60       # v2: Her iki aracın çatışma öncesi minimum hızı (bl/s)
+    min_pre_speed_fast: 0.85       # v2: Hızlı aracın çatışma öncesi minimum hızı (bl/s)
+    max_iou: 0.30                  # v2: Yan açı perspektif örtüşme tavanı (yoğun kavşak FP koruması)
+    evasive_accel_thresh: -1.30    # v2: Bileşik kaçınma freni ivme eşiği (bl/s²)
+    evasive_rel_drop: 0.42         # v2: Bileşik kaçınma freni bağıl hız düşüşü eşiği
     evasive_min_speed_prev: 0.80   # Kaçınma freninin hareketli araçta olma şartı (bl/s)
-    evasive_lat_thresh: 1.80       # Kaçınma savrulması yanal ivme eşiği (bl/s²)
-    evasive_turn_deg: 25.0         # Kaçınma savrulması açısal sapma eşiği (derece)
-    merge_gap_sec: 2.00            # Ortak izli/yakın olayları NMS ile birleştirme penceresi (sn)
+    evasive_lat_thresh: 2.60       # v2: Kaçınma savrulması yanal ivme eşiği (bl/s²; normal virajı eler)
+    evasive_turn_deg: 40.0         # v2: Kaçınma savrulması açısal sapma eşiği (derece)
+    merge_gap_sec: 3.50            # v2: Ortak izli/yakın olayları NMS ile birleştirme penceresi (sn)
   collision:
     contact_dist_bl: 0.65          # Fiziksel temas için normalize zemin mesafesi eşiği (bl)
-    contact_iou: 0.15              # Fiziksel temas IoU eşiği
+    contact_iou: 0.23              # v2: Fiziksel temas IoU eşiği (yoğun kavşak örtüşme koruması)
     contact_iomin: 0.40            # Küçük-büyük araç örtüşmesi için IoMin eşiği
     min_closing_speed: 0.60        # Çarpışma öncesi pozitif yaklaşma hızı eşiği (bl/s)
     min_rel_speed: 0.70            # Minimum bağıl hız farkı (bl/s; paralel şerit koruması)
@@ -103,10 +104,10 @@ anomalies:
     post_stop_speed: 0.40          # Olay sonrası hızlı araç hız çöküşü tavanı (bl/s)
     post_collapse_ratio: 0.30      # Veya hızlı araç hızının <= %30'una düşmesi
     edge_loss_margin_px: 40.0      # Kenardan normal çıkışı iz kaybı sanmamak için marj (px)
-    osd_scale_thresh: 0.18         # Trend-artığı kutu ölçeği bozulma eşiği
-    osd_aspect_thresh: 0.25        # Trend-artığı en-boy oranı bozulma eşiği
-    dip_of_delta_thresh: 2.50      # Lokal Farnebäck akış değişimi oranı eşiği
-    dip_grad_delta_thresh: 2.00    # Lokal Sobel kenar enerjisi değişimi oranı eşiği
+    osd_scale_thresh: 0.25         # v2: Trend-artığı kutu ölçeği bozulma eşiği
+    osd_aspect_thresh: 0.32        # v2: Trend-artığı en-boy oranı bozulma eşiği
+    dip_of_delta_thresh: 3.00      # v2: Lokal Farnebäck akış değişimi oranı eşiği
+    dip_grad_delta_thresh: 2.60    # v2: Lokal Sobel kenar enerjisi değişimi oranı eşiği
     dip_chaos_thresh: 0.35         # Lokal Farnebäck yön kaosu eşiği (1 - R_flow)
     merge_gap_sec: 2.50            # Çarpışma NMS birleştirme penceresi (sn)
   blind_collision:
@@ -116,8 +117,8 @@ anomalies:
     single_track_dur_sec: 6.00     # Tek-iz kalıcı blokaj süresi (video sonuna yakın, sn)
     max_tail_speed: 0.20           # Duran enkaz kuyruk hız tavanı (bl/s)
     min_in_roi_ratio: 0.60         # Aktif yol maskesi içinde olma oranı
-    dip_of_delta_thresh: 6.00      # Dedektör-kör darbe için Farnebäck akış kırılması eşiği
-    dip_of_mag_thresh: 15.00       # Dedektör-kör darbe için Farnebäck büyüklük oranı eşiği
+    dip_of_delta_thresh: 3.20      # v2: Dedektör-kör darbe için Farnebäck akış kırılması eşiği
+    dip_of_mag_thresh: 10.00       # v2: Dedektör-kör darbe için Farnebäck büyüklük oranı eşiği
     dip_grad_delta_thresh: 6.00    # Dedektör-kör darbe için Sobel kenar patlaması eşiği
     dip_chaos_thresh: 0.50         # Dedektör-kör darbe için akış yön kaosu eşiği
   local_dip:
@@ -128,17 +129,18 @@ anomalies:
   single_vehicle_collision:
     enabled: true                  # v2: Direk/bariyer/kaldırım tek araçlı çarpışma kuralı
     min_scale_px: 26.0             # Çok uzak/küçük kutuları tek-araç darbe kontrolünden eler (px)
-    min_pre_speed: 0.90            # Darbe öncesi minimum seyir hızı (bl/s)
-    post_stop_speed: 0.30          # Darbe sonrası durma tavanı (bl/s)
-    post_collapse_ratio: 0.25      # Veya ön hızın <= %25'ine aniden çöküş
-    min_accel_thresh: -1.80        # Darbe anında minimum sert boylamasına yavaşlama (bl/s²)
-    osd_scale_thresh: 0.22         # Tek-araç darbe şekil bozulması ölçek eşiği
-    osd_aspect_thresh: 0.30        # Tek-araç darbe en-boy oranı bozulma eşiği
-    dip_of_delta_thresh: 3.50      # Lokal Farnebäck darbe patlaması eşiği
-    dip_grad_delta_thresh: 2.50    # Lokal Sobel kenar patlaması eşiği
-    dip_chaos_thresh: 0.40         # Lokal Farnebäck yön kaosu eşiği
+    min_duration_sec: 0.25         # v2: Tek-karelik gürültüyü elemek için minimum fren süresi (sn)
+    min_pre_speed: 1.20            # v2: Darbe öncesi minimum seyir hızı (bl/s)
+    post_stop_speed: 0.48          # v2: Darbe sonrası gerçek durma tavanı (bl/s)
+    post_collapse_ratio: 0.25      # Darbe sonrası ön hızın <= %25'ine çöküş şartı
+    min_accel_thresh: -1.80        # v2: Darbe anında minimum sert boylamasına yavaşlama (bl/s²)
+    osd_scale_thresh: 0.28         # v2: Tek-araç darbe şekil bozulması ölçek eşiği
+    osd_aspect_thresh: 0.35        # v2: Tek-araç darbe en-boy oranı bozulma eşiği
+    dip_of_delta_thresh: 5.00      # v2: Lokal Farnebäck darbe patlaması eşiği
+    dip_grad_delta_thresh: 5.00    # v2: Lokal Sobel kenar patlaması eşiği
+    dip_chaos_thresh: 0.45         # v2: Lokal Farnebäck yön kaosu eşiği
   cross_class_suppression:
-    enabled: true                  # v2: Çarpışma/ramak kala anındaki ayrı sudden_decel alarmını bastır
+    enabled: true                  # v2: Çarpışma anındaki aynı aracın ayrı sudden_decel alarmını bastır
     suppress_window_sec: 1.80      # Baskılama zaman penceresi (±sn)
     suppress_iou_thresh: 0.15      # Ortak track_id yoksa olay kutusu örtüşme eşiği
-    suppress_by_classes: ["collision", "near_miss"] # Hangi üst sınıflar sudden_decel'i bastırır
+    suppress_by_classes: ["collision"] # Kaza freni ayrı sudden_decel değildir (near_miss + sudden_decel birlikte olabilir)

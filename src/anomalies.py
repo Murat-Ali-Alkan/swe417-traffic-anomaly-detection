@@ -345,6 +345,8 @@ def _find_single_vehicle_candidates(roi_df, frame_size, sv_cfg, col_cfg):
         tc = g["timestamp_sec"].to_numpy(float)
         for lo, hi in _group_intervals(hits["timestamp_sec"].to_numpy(float), 2.0):
             seg = hits.iloc[lo : hi + 1]
+            if float(seg["timestamp_sec"].iloc[-1] - seg["timestamp_sec"].iloc[0]) < float(sv_cfg.get("min_duration_sec", 0.35)):
+                continue
             pk_r = seg.iloc[int(np.argmin(seg["accel_long_norm"].to_numpy(float)))]
             t_pk = float(pk_r["timestamp_sec"])
             pre, post = g[(tc >= t_pk - 1.5) & (tc <= t_pk - 0.3)], g[(tc >= t_pk + 0.3) & (tc <= t_pk + 2.0)]
@@ -353,7 +355,7 @@ def _find_single_vehicle_candidates(roi_df, frame_size, sv_cfg, col_cfg):
                 continue
             if not post.empty:
                 post_v = float(post["speed_norm"].median())
-                collapsed = (post_v <= sv_cfg["post_stop_speed"]) or ((post_v / max(1e-6, pre_v)) <= sv_cfg["post_collapse_ratio"])
+                collapsed = (post_v <= sv_cfg["post_stop_speed"]) and ((post_v / max(1e-6, pre_v)) <= sv_cfg["post_collapse_ratio"])
             else:
                 lr = g.iloc[-1]
                 near_edge = (lr["x1"] <= edge_m) or (lr["y1"] <= edge_m) or ((fw - lr["x2"]) <= edge_m) or ((fh - lr["y2"]) <= edge_m)
@@ -413,14 +415,14 @@ def detect_pairwise_anomalies(roi_df, video_id, cfg, video_path=None, frame_size
             continue
 
         evasive_ok = c["fast_evasive"] if c["max_iou"] >= 0.15 else c["any_evasive"]
-        if (not c["any_parked"]) and min_pre >= nm_cfg["min_pre_speed_both"] and max_pre >= nm_cfg["min_pre_speed_fast"] and c["min_d_bl"] <= nm_cfg["max_min_dist_bl"] and c["max_v_close"] >= nm_cfg["min_closing_speed"] and c["min_ttc"] <= nm_cfg["ttc_thresh"] and c["min_cpa_bl"] <= nm_cfg["cpa_dist_bl"] and c["max_iou"] <= nm_cfg["max_iou"] and evasive_ok:
+        if (not c["any_parked"]) and (c["end_sec"] - c["start_sec"]) >= float(nm_cfg.get("min_duration_sec", 0.0)) and min_pre >= nm_cfg["min_pre_speed_both"] and max_pre >= nm_cfg["min_pre_speed_fast"] and c["min_d_bl"] <= nm_cfg["max_min_dist_bl"] and c["max_v_close"] >= nm_cfg["min_closing_speed"] and c["min_ttc"] <= nm_cfg["ttc_thresh"] and c["min_cpa_bl"] <= nm_cfg["cpa_dist_bl"] and c["max_iou"] <= nm_cfg["max_iou"] and evasive_ok:
             score = float(np.clip(0.35 * np.clip(1.0 - c["min_ttc"] / max(0.5, nm_cfg["ttc_thresh"]), 0.0, 1.0) + 0.30 * np.clip(1.0 - c["min_cpa_bl"] / max(0.2, nm_cfg["cpa_dist_bl"]), 0.0, 1.0) + 0.35 * min(1.0, max(c["max_drop"] / 0.80, abs(c["min_accel"]) / 3.0)), 0.0, 1.0))
             raw.append(_make_event(video_id, "near_miss", c["start_sec"], c["peak_sec"], c["end_sec"], c["pair"], c["classes"], c["peak_ubox"], score, {"min_ttc": c["min_ttc"], "min_cpa_bl": c["min_cpa_bl"], "min_accel": c["min_accel"], "max_drop": c["max_drop"]}))
 
     for sc in single_cands:
         of_d, of_c, gr_d = float(sc.get("of_delta") or 0.0), float(sc.get("of_chaos") or 0.0), float(sc.get("grad_delta") or 0.0)
-        dip_hit = (of_d >= sv_cfg["dip_of_delta_thresh"] and gr_d >= sv_cfg["dip_grad_delta_thresh"]) or (of_d >= sv_cfg["dip_of_delta_thresh"] + 1.0 and of_c >= sv_cfg["dip_chaos_thresh"])
-        osd_hit = (sc["osd_sc"] >= sv_cfg["osd_scale_thresh"] or sc["osd_asp"] >= sv_cfg["osd_aspect_thresh"]) and (sc["max_turn_deg"] >= 25.0 or sc["min_accel"] <= -2.5)
+        dip_hit = (of_d >= sv_cfg["dip_of_delta_thresh"] and gr_d >= sv_cfg["dip_grad_delta_thresh"] and of_c >= sv_cfg["dip_chaos_thresh"])
+        osd_hit = (sc["osd_sc"] >= sv_cfg["osd_scale_thresh"] or sc["osd_asp"] >= sv_cfg["osd_aspect_thresh"]) and (sc["max_turn_deg"] >= 35.0 and sc["min_accel"] <= -3.0)
         if dip_hit or osd_hit:
             score = float(np.clip(0.50 + 0.50 * max(min(1.0, max(of_d / 7.0, gr_d / 6.0)), min(1.0, max(sc["osd_sc"] / 0.35, sc["osd_asp"] / 0.45))), 0.0, 1.0))
             raw.append(_make_event(video_id, "collision", sc["start_sec"], sc["peak_sec"], sc["end_sec"], [sc["tid"]], [sc["cls"]], sc["bbox"], score, {"source": "single_vehicle", "pre_v": sc["pre_v"], "post_v": sc["post_v"], "of_delta": sc.get("of_delta"), "grad_delta": sc.get("grad_delta"), "osd_sc": sc["osd_sc"]}))
