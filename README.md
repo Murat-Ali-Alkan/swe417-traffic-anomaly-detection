@@ -47,7 +47,7 @@ Projeyi ilk kez açan ekip arkadaşları veya canlı sunum sırasındaki sorular
 - **[00_hap_bilgiler.md](sunum_rehberi/00_hap_bilgiler.md)** — 10 satırda *"Ne için ne kullandık?"* (en kritik teknolojilerin ezber kartı).
 - **[01_kod_haritasi.md](sunum_rehberi/01_kod_haritasi.md)** — Canlı sunumda hoca sorusuna göre **1 tıkla tam kod satırına** zıplama tablosu.
 - **[02_algoritma_anlatimi.md](sunum_rehberi/02_algoritma_anlatimi.md)** — Günlük hayat benzetmeleri ve Mermaid şemalarıyla sıfırdan tüm katmanların anlatımı.
-- **[03_hoca_soru_cevap.md](sunum_rehberi/03_hoca_soru_cevap.md)** — Savunmada gelmesi en olası 15 soru, kısa net cevapları ve doğrudan kod kanıtları.
+- **[03_hoca_soru_cevap.md](sunum_rehberi/03_hoca_soru_cevap.md)** — Savunmada gelmesi en olası 16 soru, kısa net cevapları ve doğrudan kod kanıtları.
 - **[04_ogrenme_kocu_agent.md](sunum_rehberi/04_ogrenme_kocu_agent.md)** — Ekip üyeleri ve AI agent'ları için 3 modlu etkileşimli öğrenme koçu (Mini-Lab, Kod Turu ve Canlı Hoca Provası).
 
 ---
@@ -65,7 +65,8 @@ Proje/Codes/
 │   ├── local_dip.py            # Katman 5-DIP: Lokal Farnebäck Optical Flow, Sobel & gece enkaz kurtarma
 │   ├── anomalies.py            # Katman 5: 4-sınıf anomali kuralları + zaman-konum NMS
 │   ├── visualizer.py           # Uçtan uca RAM pipeline + sunum kalitesinde HUD/ok/PiP video çizici
-│   └── eval.py                 # Ground Truth vs. 6 sütunlu system_truth.csv değerlendirme & PNG grafikler
+│   ├── baselines.py            # MOG2 + Blob, Isolation Forest ve Basit YOLO + IoU
+│   └── eval.py                 # Ground Truth karşılaştırması, 6 sütunlu system_truth.csv, baseline tabloları ve grafikler
 ├── data/                       # Ham giriş videoları (.gitignore'da: dev/ ve test_25/ + ground_truth.csv)
 ├── outputs/                    # Üretilen tüm çıktılar (.gitignore'da: videos/ ve evaluation/)
 ├── sunum_rehberi/              # Ekip çalışma, canlı kod haritası ve AI öğrenme koçu (5 kısa .md)
@@ -101,7 +102,9 @@ python development/scripts/download_test25_videos.py
 - **[demo_dev.ipynb](demo_dev.ipynb):** 6 geliştirme videosunu tek tek veya topluca çalıştırıp `outputs/videos/dev/` altına sunum MP4'leri üretir.
 - **[demo_test25.ipynb](demo_test25.ipynb):**
   - *Adım 2:* Tek bir `test_25` videosunu canlı çalıştırıp GT karşılaştırmalı MP4 üretir.
-  - *Adım 3:* Tüm 25 test videosunu koşturur; 25 sunum MP4'ünü (`outputs/videos/test_25/`), birebir 6 sütunlu `system_truth.csv` dosyasını, karşılaştırma tablosunu ve 2 PNG grafiği (`outputs/evaluation/`) üretir.
+  - *Adım 3:* 25 test videosunu değerlendirir. Varsayılan ayarlarla 25 sunum MP4'ünü (`outputs/videos/test_25/`), birebir 6 sütunlu `system_truth.csv` dosyasını, karşılaştırma tablosunu ve 2 PNG grafiği (`outputs/evaluation/`) üretir.
+    - `BASELINE_KIYASLA = True` (varsayılan) ile üç literatür uyarlaması da aynı Ground Truth üzerinde değerlendirilir. Sistemimiz, Isolation Forest ve Basit YOLO + IoU video başına tek YOLO26m + ByteTrack geçişinin ham izlerini paylaşır. MOG2 videoyu bağımsız okur. Yalnızca sistemimizi değerlendirmek için `False` seçin.
   - *Adım 4:* Kaydedilmiş `outputs/evaluation/` raporlarını ve grafikleri yeniden model koşturmadan **1 saniyede** ekrana basar.
+  - *Adım 5 — Anlık Baseline Kıyaslama Panosu:* Adım 1'den sonra modeli yeniden çalıştırmadan `outputs/evaluation/` altındaki `baseline_comparison.md`, `baseline_table1_common.csv`, `baseline_table2_multiclass.csv` ve `baseline_comparison_chart.png` dosyalarını gösterir. Eksik dosyaları bildirir.
 
 > **GitHub Kuralı:** `outputs/`, `data/*/*.mp4` ve `*.pt` dosyaları `.gitignore` ile hariç tutulur. Notebook'ları commit/push etmeden önce **Clear All Outputs** uygulayın.

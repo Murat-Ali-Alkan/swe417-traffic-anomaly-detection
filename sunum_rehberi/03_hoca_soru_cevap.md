@@ -1,6 +1,6 @@
-# Hoca Soru-Cevap Hazırlık Rehberi (15 Kritik Savunma Sorusu)
+# Hoca Soru-Cevap Hazırlık Rehberi (16 Kritik Savunma Sorusu)
 
-> **Kullanım:** Sunum öncesi tüm ekip bu 15 soruyu bir kez okusun. Her sorunun altında **2–3 cümlelik net savunma cevabı** ve hoca *"kodda göster"* derse tıklayabileceğiniz **doğrudan satır linki** vardır.
+> **Kullanım:** Sunum öncesi tüm ekip bu 16 soruyu bir kez okusun. Her sorunun altında **2–3 cümlelik net savunma cevabı** ve hoca *"kodda göster"* derse tıklayabileceğiniz **doğrudan satır linki** vardır.
 
 ---
 
@@ -91,3 +91,16 @@
 ### S15. "Videoda yazan `score=0.84` / `0.94` puanları nereden geliyor? Yapay zeka olasılığı mı?"
 **Cevap:** Hayır, bu bir sinir ağı olasılığı değil; **kural tabanlı şiddet/güven puanıdır (0–1)**. Sistem önce katı fizik + DIP kurallarıyla olayın varlığına karar verir, ardından olayın eşikleri ne kadar güçlü aştığını ağırlıklı toplamla özetler: `wrong_way` için açı×akış tutarlılığı×süre; `sudden_decel` için `%55` ivme + `%45` hız kaybı; `near_miss` için `%35` TTC + `%30` CPA + `%35` kaçınma freni; `collision` için taban puan + lokal Farnebäck/Sobel darbe şiddeti (+ IoU).  
 **Kod kanıtı:** [`anomalies.py#L91`](../src/anomalies.py#L91) · [`#L139`](../src/anomalies.py#L139) · [`#L328`](../src/anomalies.py#L328) · [`#L334`](../src/anomalies.py#L334) · [`#L341`](../src/anomalies.py#L341)
+
+---
+
+### S16. "Hangi 3 literatür baseline'ıyla nasıl kıyasladınız?"
+**Cevap:** MOG2 + Blob Hareketi, Isolation Forest ve Basit YOLO + IoU yöntemlerini trafik videolarımıza uyarladık. MOG2 ham kareleri bağımsız işlerken diğer iki yöntem ve sistemimiz aynı YOLO26m + ByteTrack geçişinden çıkan ham araç izlerini kullanıyor. MOG2 ve Isolation Forest genel `anomaly` etiketi ürettiği için Tablo 1'de dört yöntemi aynı Ground Truth üzerinde sınıftan bağımsız zaman eşleşmeli olay F1, video DR, Precision, F1, FAR ve FPS ile karşılaştırıyoruz. Tablo 2'de dört sınıfı da üreten Basit YOLO + IoU ile sistemimiz için sınıf bazlı F1, Micro F1 ve Macro F1 hesaplıyoruz.
+
+**Akademik dayanaklar ve sınırlılıklar**
+
+- **MOG2 + Blob Hareketi** — [Zivkovic (2004), Improved Adaptive Gaussian Mixture Model for Background Subtraction](https://doi.org/10.1109/ICPR.2004.1333992) arka plan çıkarımının dayanağıdır. Blob alanı ve merkez değişimine dayalı karar kurallarını biz ekledik. İki aracın ön plan bölgeleri birleştiğinde alan aniden büyüyebilir.
+- **Isolation Forest** — [Liu, Ting ve Zhou (2008), Isolation Forest](https://doi.org/10.1109/ICDM.2008.17) yöntemini her videoda dört ham iz özelliğiyle etiketsiz olarak eğitiyoruz. Model araç başına karar verdiği için tüm iz süresini olay aralığı olarak kullanıyoruz. Bu geniş aralık gerçek olayla örtüşme olasılığını artırarak zaman eşleşmeli F1 skoruna avantaj sağlayabilir.
+- **Basit YOLO + IoU** — [Ijjina ve arkadaşları (2019), Computer Vision-based Accident Detection in Traffic Surveillance](https://doi.org/10.1109/ICCCNT45670.2019.8944469) çalışmasından esinlenerek dört sınıflı kuralları projemiz için oluşturduk. Görüntüde kutular fiziksel temas olmadan da örtüşebilir. Sabit piksel mesafesi perspektife duyarlıdır ve tek genel yön çok yönlü kavşakları temsil etmekte zorlanabilir.
+
+**Kod kanıtı:** [MOG2](../src/baselines.py#L51) · [Isolation Forest](../src/baselines.py#L126) · [Basit YOLO + IoU](../src/baselines.py#L195) · [Ortak takip](../src/eval.py#L344) · [Tablo 1](../src/eval.py#L383) · [Tablo 2](../src/eval.py#L159) · [Zaman eşleşmesi notu](../src/eval.py#L445)
