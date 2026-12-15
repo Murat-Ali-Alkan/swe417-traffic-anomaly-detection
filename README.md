@@ -66,6 +66,7 @@ Proje/Codes/
 │   ├── anomalies.py            # Katman 5: 4-sınıf anomali kuralları + zaman-konum NMS
 │   ├── visualizer.py           # Uçtan uca RAM pipeline + sunum kalitesinde HUD/ok/PiP video çizici
 │   ├── baselines.py            # MOG2 + Blob, Isolation Forest ve Basit YOLO + IoU
+│   ├── baseline_viz.py         # Dört yöntemin eşzamanlı 2×2 MP4 karşılaştırması
 │   └── eval.py                 # Ground Truth karşılaştırması, 6 sütunlu system_truth.csv, baseline tabloları ve grafikler
 ├── data/                       # Ham giriş videoları (.gitignore'da: dev/ ve test_25/ + ground_truth.csv)
 ├── outputs/                    # Üretilen tüm çıktılar (.gitignore'da: videos/ ve evaluation/)
@@ -74,6 +75,7 @@ Proje/Codes/
 ├── BASELINE_TASK.md            # Görev 3 devri: 3 bağımsız literatür baseline kıyaslama planı
 ├── development/                # Legacy geliştirme arşivi (eski faz dokümanları, benchmarklar ve indirme betikleri)
 ├── demo_dev.ipynb              # data/dev/ için tek/toplu interaktif sunum defteri
+├── demo_baselines.ipynb        # Tek video veya seçili videolar için 2×2 karşılaştırma
 ├── demo_test25.ipynb           # data/test_25/ için canlı demo, 25 video koşusu + 1 sn sunum panosu
 ├── requirements.txt            # Python bağımlılıkları
 └── README.md                   # Bu dosya
@@ -100,6 +102,9 @@ python development/scripts/download_test25_videos.py
 
 ### 3) İnteraktif Sunum Defterlerini Çalıştır
 - **[demo_dev.ipynb](demo_dev.ipynb):** 6 geliştirme videosunu tek tek veya topluca çalıştırıp `outputs/videos/dev/` altına sunum MP4'leri üretir.
+- **[demo_baselines.ipynb](demo_baselines.ipynb)** — Adım 1'de varsayılan `dev` ayarını kullanın. Adım 2 tek videoyu ve olay sayılarını gösterir. Adım 3 seçili videoları sırayla işler. H.264 çıktısı için PyAV gerekir (`pip install av`).
+  - Her video için `outputs/videos/baselines/<video_stem>_4way.mp4` üretilir. Üst sırada MOG2 ve Isolation Forest, alt sırada Basit YOLO + IoU ve kendi sistemimiz aynı kareyi gösterir. Üç yöntem tek YOLO26m + ByteTrack geçişini paylaşır.
+  - Alt şeritte ortak zaman ve varsa camgöbeği Ground Truth aralıkları görünür. Olay sayıları başarı ölçüsü değildir. `test_25` yalnızca final sunumu ve doğrulama içindir.
 - **[demo_test25.ipynb](demo_test25.ipynb):**
   - *Adım 2:* Tek bir `test_25` videosunu canlı çalıştırıp GT karşılaştırmalı MP4 üretir.
   - *Adım 3:* 25 test videosunu değerlendirir. Varsayılan ayarlarla 25 sunum MP4'ünü (`outputs/videos/test_25/`), birebir 6 sütunlu `system_truth.csv` dosyasını, karşılaştırma tablosunu ve 2 PNG grafiği (`outputs/evaluation/`) üretir.

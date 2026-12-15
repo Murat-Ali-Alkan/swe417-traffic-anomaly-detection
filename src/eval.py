@@ -375,15 +375,17 @@ def _common_metrics(gt_df, predictions, tol_sec):
     predicted, events = _extract_maps(predictions)
     tp = fp = fn = tn = matched = missed = extra = 0
     for video, truth in labels.items():
-        positive = bool(predicted[video])
+        positive = bool(predicted.get(video, set()))
         tp += bool(truth) and positive
         fp += not truth and positive
         fn += bool(truth) and not positive
         tn += not truth and not positive
-        pairs, _, _ = _match_events(actual[video], events[video], tol_sec, same_class=False)
+        truth_events = actual.get(video, [])
+        pred_events = events.get(video, [])
+        pairs, _, _ = _match_events(truth_events, pred_events, tol_sec, same_class=False)
         matched += len(pairs)
-        missed += len(actual[video]) - len(pairs)
-        extra += len(events[video]) - len(pairs)
+        missed += len(truth_events) - len(pairs)
+        extra += len(pred_events) - len(pairs)
     scores = _prf(tp, fp, fn)
     return dict(video_dr=scores["recall"], video_precision=scores["precision"],
                 video_f1=scores["f1"], video_far=round(fp / (fp + tn), 4) if fp + tn else None,

@@ -6,7 +6,7 @@ import cv2
 
 
 # [BASELINE: MOG2 + BLOB]
-def _blobs(mask, kernel):
+def _blobs(mask, kernel, contours_out=None):
     """Return the area and centroid of each valid contour."""
     # Keep foreground (255), excluding shadows (127) and background (0).
     foreground = cv2.inRange(mask, 255, 255)
@@ -21,6 +21,8 @@ def _blobs(mask, kernel):
         moments = cv2.moments(contour)
         center = (moments["m10"] / moments["m00"], moments["m01"] / moments["m00"])
         blobs.append((area, center))
+        if contours_out is not None:
+            contours_out.append(contour)
     return blobs
 
 
@@ -48,7 +50,7 @@ def _change_score(old, new, diagonal):
     return max(area_ratio - 1, shift / 0.05)
 
 
-def run_mog2_baseline(video_path) -> list[dict]:
+def run_mog2_baseline(video_path, *, confirmed_blobs=None) -> list[dict]:
     """Detect generic anomalies in a fixed-camera video.
 
     MOG2: Zivkovic (2004), Improved Adaptive Gaussian Mixture Model for
@@ -93,6 +95,8 @@ def run_mog2_baseline(video_path) -> list[dict]:
                     # A -> B -> A is a flash. Ignore the return jump too.
                     if _change_score(origin, current[j], diagonal) < 1:
                         continue
+                    if confirmed_blobs is not None:
+                        confirmed_blobs.setdefault(frame_index - 1, []).append(i)
                     score = max(score, first_score)
 
                 change = _change_score(previous[i], current[j], diagonal)
@@ -123,7 +127,7 @@ def run_mog2_baseline(video_path) -> list[dict]:
 
 
 # [BASELINE: ISOLATION FOREST]
-def run_isolation_forest_baseline(tracks_df) -> list[dict]:
+def run_isolation_forest_baseline(tracks_df, *, return_details=False) -> list[dict]:
     """Fit an unsupervised outlier detector on one video's unlabeled tracks.
 
     Liu, Ting and Zhou (2008), Isolation Forest, DOI: 10.1109/ICDM.2008.17.
@@ -143,7 +147,7 @@ def run_isolation_forest_baseline(tracks_df) -> list[dict]:
     data = data.drop_duplicates(["track_id", "timestamp_sec"]).sort_values("timestamp_sec")
 
     features, directions, intervals = [], [], []
-    for _, track in data.groupby("track_id"):
+    for track_id, track in data.groupby("track_id"):
         if len(track) < 3:  # Two speeds are needed to measure a drop.
             continue
         times, x1, y1, x2, y2 = track[columns[1:]].to_numpy().T
@@ -163,7 +167,7 @@ def run_isolation_forest_baseline(tracks_df) -> list[dict]:
             continue
         features.append(values)
         directions.append(direction)
-        intervals.append((float(times[0]), float(times[-1])))
+        intervals.append((track_id, float(times[0]), float(times[-1])))
 
     if len(features) < 3:  # One or two tracks give no useful isolation contrast.
         return []
@@ -183,16 +187,18 @@ def run_isolation_forest_baseline(tracks_df) -> list[dict]:
     labels = model.fit_predict(samples)
 
     events = []
-    for label, (start, end) in zip(labels, intervals):
+    for label, (track_id, start, end) in zip(labels, intervals):
         if label == -1:
             # A track label has no frame-level peak. Use the interval midpoint.
             events.append(dict(event_type="anomaly", start_sec=start,
                                peak_sec=start + (end - start) / 2, end_sec=end))
+            if return_details:
+                events[-1]["track_ids"] = [int(track_id)]
     return sorted(events, key=lambda event: event["start_sec"])
 
 
 # [BASELINE: SIMPLE YOLO + IOU]
-def run_simple_yolo_iou_baseline(tracks_df) -> list[dict]:
+def run_simple_yolo_iou_baseline(tracks_df, *, return_details=False) -> list[dict]:
     """Use existing raw detections and tracks. Our four-class adaptation is
     inspired by Ijjina et al. (2019), DOI: 10.1109/ICCCNT45670.2019.8944469.
     """
@@ -207,7 +213,7 @@ def run_simple_yolo_iou_baseline(tracks_df) -> list[dict]:
     data = data[np.isfinite(data).all(axis=1)]
     data = data[(data.frame_idx >= 0) & (data.timestamp_sec >= 0)
                 & (data.x2 > data.x1) & (data.y2 > data.y1)]
-    data = data.sort_values(["timestamp_sec", "frame_idx", "track_id"])
+    data = data.sort_values(["frame_idx", "timestamp_sec", "track_id"])
     data = data.drop_duplicates(["track_id", "frame_idx"])
     data = data.drop_duplicates(["track_id", "timestamp_sec"]).copy()
     data["cx"] = (data.x1 + data.x2) / 2
@@ -216,22 +222,34 @@ def run_simple_yolo_iou_baseline(tracks_df) -> list[dict]:
     data = data[np.isfinite(data.area) & (data.area > 0)]
 
     # Keep separate histories for each class and vehicle or unordered pair.
-    events, latest = [], {}
+    events, latest, pending = [], {}, {}
 
-    def record(kind, ids, time, strength):
+    def record(kind, ids, frame_idx, time, strength):
+        # Missing video frames break both the streak and its duration.
         key = (kind, ids)
-        event, best = latest.get(key, (None, 0))
-        if event is None or time - event["end_sec"] > 0.5:
-            event = dict(event_type=kind, start_sec=time, peak_sec=time, end_sec=time)
-            events.append(event)
-            best = strength
-        event["end_sec"] = time
+        prev, start, last, count, peak, best = pending.get(key, (-2, time, time, 0, time, 0))
+        if frame_idx != prev + 1 or time - last > 0.5:
+            start, count, peak, best = time, 0, time, strength
         if strength > best:
-            event["peak_sec"] = time
-            best = strength
-        latest[key] = event, best
+            peak, best = time, strength
+        count += 1
+        pending[key] = frame_idx, start, time, count, peak, best
+        if count < 3 and time - start < 0.2 - 1e-9:
+            return
 
-    for _, frame in data.groupby("frame_idx", sort=False):
+        event, prior_best = latest.get(key, (None, -1))
+        if event is None or start - event["end_sec"] > 0.5:
+            event = dict(event_type=kind, start_sec=start, peak_sec=peak, end_sec=time)
+            if return_details:
+                event["track_ids"] = [int(x) for x in ids]
+            events.append(event)
+            prior_best = best
+        event["end_sec"] = time
+        if best > prior_best and kind != "sudden_decel":
+            event["peak_sec"] = peak
+        latest[key] = event, max(prior_best, best)
+
+    for frame_idx, frame in data.groupby("frame_idx", sort=False):
         for a, b in combinations(frame.itertuples(), 2):
             pair = tuple(sorted((a.track_id, b.track_id)))
             width = max(0, min(a.x2, b.x2) - max(a.x1, b.x1))
@@ -240,38 +258,48 @@ def run_simple_yolo_iou_baseline(tracks_df) -> list[dict]:
             iou = overlap / (a.area + b.area - overlap)
             distance = math.hypot(a.cx - b.cx, a.cy - b.cy)
             if iou >= 0.15:
-                record("collision", pair, a.timestamp_sec, iou)
+                record("collision", pair, frame_idx, a.timestamp_sec, iou)
             elif distance < 50:  # pixels
-                record("near_miss", pair, a.timestamp_sec, 50 - distance)
+                record("near_miss", pair, frame_idx, a.timestamp_sec, 50 - distance)
 
     # One vote per moving track, including the vehicle being evaluated.
     tracks = data.groupby("track_id")
     centers = tracks[["cx", "cy"]]
     displacement = (centers.last() - centers.first()).to_numpy()
     lengths = np.linalg.norm(displacement, axis=1)
-    moving = lengths > 0
+    moving = lengths >= 2.0
     traffic = (displacement[moving] / lengths[moving, None]).sum(axis=0)
     norm = np.linalg.norm(traffic)
 
     for track_id, track in tracks:
+        ids = (track_id,)
+        before_drop = None
+        frames = track.frame_idx.to_numpy()
         times = track.timestamp_sec.to_numpy()
         steps = np.diff(track[["cx", "cy"]].to_numpy(), axis=0)
         distances = np.linalg.norm(steps, axis=1)
         speeds = distances / np.diff(times)
         for i, distance in enumerate(distances):
+            frame_idx = frames[i + 1]
             time = float(times[i + 1])
-            if i > 0:
-                drop = speeds[i - 1] - speeds[i]
-                if drop > 100:  # px/s lost between consecutive speeds
-                    record("sudden_decel", track_id, time, drop)
-            if distance > 0 and norm > 1e-12:
+            if frame_idx != frames[i] + 1:
+                before_drop = None
+                continue
+            if before_drop is not None and (speeds[i] >= before_drop or time - times[i] > 0.5):
+                before_drop = None
+            if before_drop is None and i > 0 and frames[i] == frames[i - 1] + 1 and speeds[i - 1] - speeds[i] > 100:
+                before_drop = speeds[i - 1]
+            if before_drop is not None:
+                # Confirm the lower speed, without requiring repeated drops.
+                record("sudden_decel", ids, frame_idx, time, 1.0)
+            if distance >= 2.0 and norm > 1e-12:
                 cosine = np.dot(steps[i], traffic) / (distance * norm)
                 if cosine < -0.5:  # more than 120 degrees from traffic
-                    record("wrong_way", track_id, time, -cosine)
+                    record("wrong_way", ids, frame_idx, time, -cosine)
     return sorted(events, key=lambda event: event["start_sec"])
 
 
-def evaluate_all_baselines(video_path, config_path=None):
+def evaluate_all_baselines(video_path, config_path=None, *, return_details=False):
     """Compare one video with a single detector pass and independent MOG2."""
     from pathlib import Path
     from time import perf_counter
@@ -301,14 +329,32 @@ def evaluate_all_baselines(video_path, config_path=None):
                     duration_sec=float(meta["duration_sec"]), n_frames=frames,
                     roi_df=roi, events=events, elapsed_sec=perf_counter() - start)
 
-    runs = evaluate_track_baselines(path, config_path, summarize=proposed)
-    system = runs.pop("summary")
-    tracking_sec = runs.pop("tracking_sec")
+    if return_details:
+        from src.detect_track import detect_and_track_video
+        start = perf_counter()
+        tracks = detect_and_track_video(path, config_path=config_path)
+        tracking_sec = perf_counter() - start
+        runs = {}
+        for name, method in (("b2", run_isolation_forest_baseline),
+                             ("b3", run_simple_yolo_iou_baseline)):
+            start = perf_counter()
+            events = method(tracks, return_details=True)
+            runs[name] = dict(events=events, elapsed_sec=perf_counter() - start)
+        system = proposed(tracks)
+        system["tracks_df"] = tracks
+    else:
+        runs = evaluate_track_baselines(path, config_path, summarize=proposed)
+        system = runs.pop("summary")
+        tracking_sec = runs.pop("tracking_sec")
     for method in (system, runs["b2"], runs["b3"]):
         method["elapsed_sec"] += tracking_sec
 
     start = perf_counter()
-    events = run_mog2_baseline(path)
+    if return_details:
+        system["confirmed_blobs"] = {}
+        events = run_mog2_baseline(path, confirmed_blobs=system["confirmed_blobs"])
+    else:
+        events = run_mog2_baseline(path)
     runs["b1"] = dict(events=events, elapsed_sec=perf_counter() - start)
     for method in (system, *runs.values()):
         method["fps_proc"] = round(frames / max(method["elapsed_sec"], 1e-4), 2)
