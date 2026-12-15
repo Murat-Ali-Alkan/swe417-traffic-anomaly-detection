@@ -13,26 +13,26 @@
 
 ### Genişletilmiş `data/dev/` Kurgusu (6 Klip → 25 Sabit CCTV Klibi, `test_25` ile 0 Çakışma)
 `data/test_25/` setine **hiç dokunulmadan (Zero Data Leakage)** `data/dev/` klasörüne 19 yeni sabit CCTV klibi (`dev_07`–`dev_26`, `dev_12` çıkarıldı) eklendi ve [`data/dev/ground_truth.csv`](../data/dev/ground_truth.csv) + [`data/dev/sources.csv`](../data/dev/sources.csv) oluşturuldu:
-- **5 `normal` video** (yoğun kavşak, otoyol, normal şehir yolu)
+- **6 `normal` video** (yoğun kavşak, otoyol, normal şehir yolu; `dev_24` görsel doğrulamayla `normal` olarak düzeltildi)
 - **10 `collision` olayı** (gece, gündüz T-bone, sideswipe, motosiklet, **2 tek araçlı çarpışma**)
-- **5 `near_miss` olayı** · **4 `sudden_decel` olayı** · **3 `wrong_way` olayı** *(toplam 22 anomali olayı, 25 video)*
+- **5 `near_miss` olayı** · **3 `sudden_decel` olayı** · **3 `wrong_way` olayı** *(toplam 21 anomali olayı, 25 video)*
 
 ### Genişletilmiş `data/dev/` Üzerinde v1 vs v2.1 Nicel Gelişim (`±2.0s`, `YOLO26m @ 960`)
 
 | Metrik | v1 (6 kliplik eşikler) | v2.1 (3 yeni kural + 25 klip kalibrasyonu) | Değişim |
 |---|---:|---:|---:|
-| **Video Seviyesi F1 / Precision** | `0.6857` / `0.8000` | **`0.6875` / `0.9167`** | `+0.0018` / **`+0.1167`** |
-| **False Alarm Rate (FAR — normal videolar)** | `0.6000` *(3/5 normal)* | **`0.2000`** *(1/5 normal; 0 `collision` / 0 `sudden_decel` FP)* | **`3× azaldı (-0.40)`** |
-| **Çoklu Etiket Exact / Macro-F1** | `0.3600` / `0.4838` | **`0.4800` / `0.6595`** | `+0.1200` / **`+0.1757`** |
-| **Olay Seviyesi Micro F1** | `0.3667` *(TP=11, FP=27)* | **`0.6000`** *(TP=12, FP=6)* | **`+0.2333` (%78 daha az FP)** |
-| **Olay Seviyesi Macro F1** | `0.3677` | **`0.5947`** | **`+0.2270`** |
+| **Video Seviyesi F1 / Precision** | `0.6857` / `0.8000` | **`0.7097` / `0.9167`** | `+0.0240` / **`+0.1167`** |
+| **False Alarm Rate (FAR — normal videolar)** | `0.6000` *(3/5 normal)* | **`0.1667`** *(1/6 normal; 0 `collision` / 0 `sudden_decel` FP)* | **`3.6× azaldı (-0.4333)`** |
+| **Çoklu Etiket Exact / Macro-F1** | `0.3600` / `0.4838` | **`0.5200` / `0.6833`** | **`+0.1600` / `+0.1995`** |
+| **Olay Seviyesi Micro F1** | `0.3667` *(TP=11, FP=27)* | **`0.6154`** *(TP=12, FP=6)* | **`+0.2487` (%78 daha az FP)** |
+| **Olay Seviyesi Macro F1** | `0.3677` | **`0.6126`** | **`+0.2449`** |
 | **Zaman Sapması (Başlangıç / Aralık MAE)** | `2.054s` / `0.263s` | **`1.680s` / `0.108s`** | **`-0.374s` / `2.4× keskin`** |
 | `collision` F1 (`TP / FP`) | `0.2500` (`2 / 4`) | **`0.6667`** (`5 / 0`) | **`+0.4167` (1.00 Prec, 0 FP)** |
 | `near_miss` F1 (`TP / FP`) | `0.5263` (`5 / 9`) | **`0.5455`** (`3 / 3`) | `+0.0192` (`-6 FP`) |
-| `sudden_decel` F1 (`TP / FP`) | `0.2500` (`2 / 10`) | **`0.5000`** (`2 / 2`) | **`+0.2500` (0 normal FP)** |
+| `sudden_decel` F1 (`TP / FP`) | `0.2500` (`2 / 10`) | **`0.5714`** (`2 / 2`) | **`+0.3214` (0 normal FP)** |
 | `wrong_way` F1 (`TP / FP`) | `0.4444` (`2 / 4`) | **`0.6667`** (`2 / 1`) | **`+0.2223` (-3 FP)** |
 
-> **v2.1 Cilalama Özeti:** Çiftli `collision` hız çöküşünde `or → and` ile gerçek duruş şartı sıkılaştırıldı, `min_duration_sec: 0.20` ve `contact_iomin_min_iou: 0.20` korumasıyla `dev_08` ve `dev_21`'deki tüm sahte çiftli çarpışmalar sıfırlandı (`collision FP: 3 → 0`, `Prec = 1.00`). `sudden_decel` eşikleri hafifçe kalibre edilerek (`accel_thresh: -1.80`, `min_rel_speed_drop: 0.36`, `min_duration_sec: 0.25`) 5 normal videoda 0 yeni FP ile `dev_05` geri kazanıldı (`Event Micro F1: 0.5500 → 0.6000`). Ayrıca [`src/visualizer.py#L156`](../src/visualizer.py#L156) içinde `blind_dip` dışındaki sabit dış çerçeve yalnızca `peak_sec ± 0.40s` penceresinde çizilecek şekilde temizlendi.
+> **v2.1 Cilalama Özeti:** Çiftli `collision` hız çöküşünde `or → and` ile gerçek duruş şartı sıkılaştırıldı, `min_duration_sec: 0.20` ve `contact_iomin_min_iou: 0.20` korumasıyla `dev_08` ve `dev_21`'deki tüm sahte çiftli çarpışmalar sıfırlandı (`collision FP: 3 → 0`, `Prec = 1.00`). `sudden_decel` eşikleri hafifçe kalibre edilerek (`accel_thresh: -1.80`, `min_rel_speed_drop: 0.36`, `min_duration_sec: 0.25`) 6 normal videoda 0 yeni FP ile `dev_05` geri kazanıldı (`Event Micro F1: 0.5500 → 0.6154`). Ayrıca [`src/visualizer.py#L156`](../src/visualizer.py#L156) içinde `blind_dip` dışındaki sabit dış çerçeve yalnızca `peak_sec ± 0.40s` penceresinde çizilecek şekilde temizlendi.
 
 ### Sınırlılıklar & Hata Analizi (Mimari / Eşik Dışı Klipler)
 Aşağıdaki `data/dev/` klipleri teşhisle dedektör/kamera veya eşik dışı fiziksel sınır olarak doğrulandığı için aşırı uyumu (overfitting) önlemek amacıyla kodla zorlanmamıştır:

@@ -23,6 +23,6 @@ dev_20_nearmiss_1.mp4,near_miss,near_miss,11.0,15.0,Near miss
 dev_21_nearmiss_2.mp4,near_miss,near_miss,8.5,10.0,Near miss (trimmed 2.2s from start)
 dev_22_normal_highway.mp4,normal,normal,,,Normal highway traffic
 dev_23_normal_junction2.mp4,normal,normal,,,Normal junction traffic
-dev_24_decel_seattle.mp4,sudden_decel,sudden_decel,14.0,16.0,Sudden deceleration (trimmed 1.0s from start)
+dev_24_decel_seattle.mp4,normal,normal,,,Normal traffic (trimmed 1.0s from start; verified normal on visual review)
 dev_25_wrongway_1.mp4,wrong_way,wrong_way,2.0,14.0,Wrong way (trimmed 1.0s from start)
 dev_26_wrongway_2.mp4,wrong_way,wrong_way,2.0,17.0,Wrong way

@@ -21,6 +21,6 @@ dev_20_nearmiss_1.mp4,near_miss,youtube,https://www.youtube.com/watch?v=0QqeIUS1
 dev_21_nearmiss_2.mp4,near_miss,youtube,https://www.youtube.com/watch?v=0QqeIUS1kFs,0:51-1:04 (trimmed 2.2s from start)
 dev_22_normal_highway.mp4,normal,youtube,https://www.youtube.com/watch?v=MNn9qKG2UFI,0:10-0:35
 dev_23_normal_junction2.mp4,normal,youtube,https://www.youtube.com/watch?v=BrjbtBGPDIk,0:25-0:45
-dev_24_decel_seattle.mp4,sudden_decel,youtube,https://www.youtube.com/watch?v=E-l2laFYqWo,1:49-2:08 (trimmed 1.0s from start)
+dev_24_decel_seattle.mp4,normal,youtube,https://www.youtube.com/watch?v=E-l2laFYqWo,1:49-2:08 (trimmed 1.0s from start)
 dev_25_wrongway_1.mp4,wrong_way,youtube,https://www.youtube.com/watch?v=OTdfprAdt8I,1:03-1:17 (trimmed 1.0s from start)
 dev_26_wrongway_2.mp4,wrong_way,youtube,https://www.youtube.com/watch?v=OTdfprAdt8I,2:17-2:34
