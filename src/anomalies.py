@@ -293,7 +293,7 @@ def _measure_pair_behavior_and_osd(roi_df, candidates, frame_size, nm_cfg, col_c
                     osd_asp = max(osd_asp, float(np.max(np.abs(np.log(np.maximum(1e-3, asp[win] / np.maximum(1e-3, asp_sm[win])))))))
 
         fi = 0 if pre_vs[0] >= pre_vs[1] else 1
-        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and (post_vs[fi] <= col_cfg["post_stop_speed"] or (pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"])))
+        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and post_vs[fi] <= col_cfg["post_stop_speed"] and pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"])
         c.update({"pre_v": pre_vs, "fast_collapsed": fast_collapsed, "any_evasive": any(evasive_f), "fast_evasive": evasive_f[fi], "min_accel": round(min_acc, 2), "max_drop": round(max_drop, 2), "max_turn_deg": round(max_turn, 1), "osd_sc": round(osd_sc, 3), "osd_asp": round(osd_asp, 3)})
 
 
@@ -404,12 +404,12 @@ def detect_pairwise_anomalies(roi_df, video_id, cfg, video_path=None, frame_size
     raw = []
     for c in candidates:
         min_pre, max_pre = min(c["pre_v"]), max(c["pre_v"])
-        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"])
+        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"] and c["max_iou"] >= float(col_cfg.get("contact_iomin_min_iou", 0.12)))
         of_d, of_c, gr_d = float(c.get("of_delta") or 0.0), float(c.get("of_chaos") or 0.0), float(c.get("grad_delta") or 0.0)
         dip_hit = (of_d >= col_cfg["dip_of_delta_thresh"] and gr_d >= col_cfg["dip_grad_delta_thresh"]) or (of_d >= col_cfg["dip_of_delta_thresh"] + 1.0 and of_c >= col_cfg["dip_chaos_thresh"])
         osd_hit = (c["osd_sc"] >= col_cfg["osd_scale_thresh"] or c["osd_asp"] >= col_cfg["osd_aspect_thresh"]) and (c["max_turn_deg"] >= 25.0 or c["min_accel"] <= -2.0)
 
-        if contact and c["max_v_close"] >= col_cfg["min_closing_speed"] and c["max_rel_v"] >= col_cfg["min_rel_speed"] and max_pre >= col_cfg["min_pre_speed_fast"] and c["fast_collapsed"] and (dip_hit or osd_hit):
+        if contact and (c["end_sec"] - c["start_sec"]) >= float(col_cfg.get("min_duration_sec", 0.0)) and c["max_v_close"] >= col_cfg["min_closing_speed"] and c["max_rel_v"] >= col_cfg["min_rel_speed"] and max_pre >= col_cfg["min_pre_speed_fast"] and c["fast_collapsed"] and (dip_hit or osd_hit):
             score = float(np.clip(0.45 + 0.35 * max(min(1.0, max(of_d / 6.0, gr_d / 5.0)), min(1.0, max(c["osd_sc"] / 0.30, c["osd_asp"] / 0.40))) + 0.20 * min(1.0, c["max_iou"] / 0.30), 0.0, 1.0))
             raw.append(_make_event(video_id, "collision", c["start_sec"], c["peak_sec"], c["end_sec"], c["pair"], c["classes"], c["peak_ubox"], score, {"source": "pairwise", "min_d_bl": c["min_d_bl"], "max_iou": c["max_iou"], "of_delta": c.get("of_delta"), "grad_delta": c.get("grad_delta")}))
             continue

@@ -59,7 +59,7 @@
 ---
 
 ### S10. "`near_miss` ile `collision` arasındaki sınırı nasıl çiziyorsunuz?"
-**Cevap:** `near_miss`'te iki hareketli araç kısa sürede kesişecek bir rotaya girer (`TTC <= 1.5s`, `CPA <= 0.35 bl`) ve en az biri kaçınma freni/savrulması yapar ama fiziksel darbe (lokal Optical Flow + Sobel patlaması) oluşmaz. Eğer aynı zaman ve araçlarda `collision` doğrulandıysa, NMS aşaması `near_miss`'i otomatik bastırır ve olayı tek bir `collision` olarak raporlar.  
+**Cevap:** `near_miss`'te iki hareketli araç kısa sürede kesişecek bir rotaya girer (`TTC <= 1.05s`, `CPA <= 0.25 bl`) ve en az biri kaçınma freni/savrulması yapar ama fiziksel darbe (lokal Optical Flow + Sobel patlaması) oluşmaz. Eğer aynı zaman ve araçlarda `collision` doğrulandıysa, NMS aşaması `near_miss`'i otomatik bastırır ve olayı tek bir `collision` olarak raporlar.  
 **Kod kanıtı:** [`anomalies.py#L206`](../src/anomalies.py#L206) · [`anomalies.py#L300`](../src/anomalies.py#L300)
 
 ---

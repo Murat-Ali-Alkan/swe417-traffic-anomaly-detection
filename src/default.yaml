@@ -66,10 +66,10 @@ anomalies:
     merge_gap_sec: 4.50            # v2: Parçalanmış yakın ters yön ID'lerini birleştirme zaman eşiği (sn)
     merge_dist_scale: 8.00         # v2: Birleştirme için uç-uca maksimum mesafe (araç boyu)
   sudden_decel:
-    accel_thresh: -1.85            # v2: Ölçek-normalize boylamasına ivme eşiği (bl/s²; normal freni eler)
-    min_rel_speed_drop: 0.42       # v2: Son 0.60 sn'de en az %42 bağıl hız düşüşü
+    accel_thresh: -1.80            # v2.1: Ölçek-normalize boylamasına ivme eşiği (bl/s²; normal freni eler)
+    min_rel_speed_drop: 0.36       # v2.1: Son 0.60 sn'de en az %36 bağıl hız düşüşü
     min_speed_prev: 0.90           # v2: Başlangıçta hareketli olma şartı (bl/s)
-    min_duration_sec: 0.30         # v2: En az 0.30 sn sürmeli (kısa gürültüyü eler)
+    min_duration_sec: 0.25         # v2.1: En az 0.25 sn sürmeli (kısa gürültüyü eler, dev_05 kamyonunu korur)
     max_gap_sec: 1.00              # Aynı araçta <= 1.0 sn arayla gelen fren darbelerini birleştir
     require_in_roi: true           # v2: Yol dışı / otopark araçlarını ani yavaşlamadan eler
     group_decel_window_sec: 1.00   # v2: Kırmızı ışık / kuyruk kontrolü zaman penceresi (±sn)
@@ -95,14 +95,16 @@ anomalies:
     evasive_turn_deg: 40.0         # v2: Kaçınma savrulması açısal sapma eşiği (derece)
     merge_gap_sec: 3.50            # v2: Ortak izli/yakın olayları NMS ile birleştirme penceresi (sn)
   collision:
+    min_duration_sec: 0.20         # v2.1: 1-2 karelik anlık kutu kesişmesini çiftli çarpışmadan eler (sn)
     contact_dist_bl: 0.65          # Fiziksel temas için normalize zemin mesafesi eşiği (bl)
     contact_iou: 0.23              # v2: Fiziksel temas IoU eşiği (yoğun kavşak örtüşme koruması)
     contact_iomin: 0.40            # Küçük-büyük araç örtüşmesi için IoMin eşiği
+    contact_iomin_min_iou: 0.20    # v2.1: IoMin dalı için minimum IoU koruması (uzak küçük araç köşe teması FP koruması)
     min_closing_speed: 0.60        # Çarpışma öncesi pozitif yaklaşma hızı eşiği (bl/s)
     min_rel_speed: 0.70            # Minimum bağıl hız farkı (bl/s; paralel şerit koruması)
     min_pre_speed_fast: 0.60       # Hızlı/çarpan aracın çarpışma öncesi minimum hızı (bl/s)
     post_stop_speed: 0.40          # Olay sonrası hızlı araç hız çöküşü tavanı (bl/s)
-    post_collapse_ratio: 0.30      # Veya hızlı araç hızının <= %30'una düşmesi
+    post_collapse_ratio: 0.30      # v2.1: Ve hızlı araç hızının <= %30'una düşmesi (AND ile gerçek duruş)
     edge_loss_margin_px: 40.0      # Kenardan normal çıkışı iz kaybı sanmamak için marj (px)
     osd_scale_thresh: 0.25         # v2: Trend-artığı kutu ölçeği bozulma eşiği
     osd_aspect_thresh: 0.32        # v2: Trend-artığı en-boy oranı bozulma eşiği

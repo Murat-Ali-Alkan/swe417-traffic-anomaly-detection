@@ -74,8 +74,8 @@ def run_local_dip_checks(video_path, candidates, debris_clusters, frame_size, t_
 
     specs = []
     for c in candidates:
-        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"])
-        if not (contact and c["fast_collapsed"] and max(c["pre_v"]) >= col_cfg["min_pre_speed_fast"]):
+        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"] and c["max_iou"] >= float(col_cfg.get("contact_iomin_min_iou", 0.12)))
+        if not (contact and (c["end_sec"] - c["start_sec"]) >= float(col_cfg.get("min_duration_sec", 0.0)) and c["fast_collapsed"] and max(c["pre_v"]) >= col_cfg["min_pre_speed_fast"]):
             continue
         uboxes = c.get("_seg_uboxes") or [c["peak_ubox"]]
         ub = [min(b[0] for b in uboxes), min(b[1] for b in uboxes), max(b[2] for b in uboxes), max(b[3] for b in uboxes)]

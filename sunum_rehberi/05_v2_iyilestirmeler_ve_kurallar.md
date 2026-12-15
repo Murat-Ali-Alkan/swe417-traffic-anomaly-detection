@@ -17,20 +17,30 @@
 - **10 `collision` olayı** (gece, gündüz T-bone, sideswipe, motosiklet, **2 tek araçlı çarpışma**)
 - **5 `near_miss` olayı** · **4 `sudden_decel` olayı** · **3 `wrong_way` olayı** *(toplam 22 anomali olayı, 25 video)*
 
-### Genişletilmiş `data/dev/` Üzerinde v1 vs v2 Nicel Gelişim (`±2.0s`, `YOLO26m @ 960`)
+### Genişletilmiş `data/dev/` Üzerinde v1 vs v2.1 Nicel Gelişim (`±2.0s`, `YOLO26m @ 960`)
 
-| Metrik | v1 (6 kliplik eşikler) | v2 (3 yeni kural + 25 klip kalibrasyonu) | Değişim |
+| Metrik | v1 (6 kliplik eşikler) | v2.1 (3 yeni kural + 25 klip kalibrasyonu) | Değişim |
 |---|---:|---:|---:|
-| **Video Seviyesi F1 / Precision** | `0.6857` / `0.8000` | **`0.7273` / `0.9231`** | `+0.0416` / **`+0.1231`** |
-| **False Alarm Rate (FAR — normal videolar)** | `0.6000` *(3/5 normal)* | **`0.2000`** *(1/5 normal)* | **`3× azaldı (-0.40)`** |
-| **Çoklu Etiket Exact / Macro-F1** | `0.3600` / `0.4838` | **`0.4800` / `0.5971`** | `+0.1200` / **`+0.1133`** |
-| **Olay Seviyesi Micro F1** | `0.3667` *(TP=11, FP=27)* | **`0.5500`** *(TP=11, FP=7)* | **`+0.1833` (%74 daha az FP)** |
-| **Olay Seviyesi Macro F1** | `0.3677` | **`0.5420`** | **`+0.1743`** |
-| **Zaman Sapması (Başlangıç / Aralık MAE)** | `2.054s` / `0.263s` | **`1.768s` / `0.022s`** | **`12× daha keskin aralık`** |
-| `collision` F1 (`TP / FP`) | `0.2500` (`2 / 4`) | **`0.5556`** (`5 / 3`) | **`+0.3056` (+122%)** |
+| **Video Seviyesi F1 / Precision** | `0.6857` / `0.8000` | **`0.6875` / `0.9167`** | `+0.0018` / **`+0.1167`** |
+| **False Alarm Rate (FAR — normal videolar)** | `0.6000` *(3/5 normal)* | **`0.2000`** *(1/5 normal; 0 `collision` / 0 `sudden_decel` FP)* | **`3× azaldı (-0.40)`** |
+| **Çoklu Etiket Exact / Macro-F1** | `0.3600` / `0.4838` | **`0.4800` / `0.6595`** | `+0.1200` / **`+0.1757`** |
+| **Olay Seviyesi Micro F1** | `0.3667` *(TP=11, FP=27)* | **`0.6000`** *(TP=12, FP=6)* | **`+0.2333` (%78 daha az FP)** |
+| **Olay Seviyesi Macro F1** | `0.3677` | **`0.5947`** | **`+0.2270`** |
+| **Zaman Sapması (Başlangıç / Aralık MAE)** | `2.054s` / `0.263s` | **`1.680s` / `0.108s`** | **`-0.374s` / `2.4× keskin`** |
+| `collision` F1 (`TP / FP`) | `0.2500` (`2 / 4`) | **`0.6667`** (`5 / 0`) | **`+0.4167` (1.00 Prec, 0 FP)** |
 | `near_miss` F1 (`TP / FP`) | `0.5263` (`5 / 9`) | **`0.5455`** (`3 / 3`) | `+0.0192` (`-6 FP`) |
-| `sudden_decel` F1 (`TP / FP`) | `0.2500` (`2 / 10`) | **`0.4000`** (`1 / 0`) | **`+0.1500` (1.00 Prec, 0 FP)** |
+| `sudden_decel` F1 (`TP / FP`) | `0.2500` (`2 / 10`) | **`0.5000`** (`2 / 2`) | **`+0.2500` (0 normal FP)** |
 | `wrong_way` F1 (`TP / FP`) | `0.4444` (`2 / 4`) | **`0.6667`** (`2 / 1`) | **`+0.2223` (-3 FP)** |
+
+> **v2.1 Cilalama Özeti:** Çiftli `collision` hız çöküşünde `or → and` ile gerçek duruş şartı sıkılaştırıldı, `min_duration_sec: 0.20` ve `contact_iomin_min_iou: 0.20` korumasıyla `dev_08` ve `dev_21`'deki tüm sahte çiftli çarpışmalar sıfırlandı (`collision FP: 3 → 0`, `Prec = 1.00`). `sudden_decel` eşikleri hafifçe kalibre edilerek (`accel_thresh: -1.80`, `min_rel_speed_drop: 0.36`, `min_duration_sec: 0.25`) 5 normal videoda 0 yeni FP ile `dev_05` geri kazanıldı (`Event Micro F1: 0.5500 → 0.6000`). Ayrıca [`src/visualizer.py#L156`](../src/visualizer.py#L156) içinde `blind_dip` dışındaki sabit dış çerçeve yalnızca `peak_sec ± 0.40s` penceresinde çizilecek şekilde temizlendi.
+
+### Sınırlılıklar & Hata Analizi (Mimari / Eşik Dışı Klipler)
+Aşağıdaki `data/dev/` klipleri teşhisle dedektör/kamera veya eşik dışı fiziksel sınır olarak doğrulandığı için aşırı uyumu (overfitting) önlemek amacıyla kodla zorlanmamıştır:
+- **`dev_18` (`single-vehicle bus`):** `YOLO26m` otobüsü hareketli olarak takip etmedi (dedektör sınırı).
+- **`dev_26` (`wrong_way_2`):** Uzak çift-yönlü otoyolda LOTO akış haritası yön tutarlılığı düşük kaldığı için tüm karelerde bilerek çekimser kaldı (`vf=0`, seyrek çift-yönlü kamera sınırı).
+- **`dev_13` (`collision_nov1`):** Çarpışma sonrası duruşsuz hafif sürtme (`post_v=1.03 bl/s`, `iou=0.07`).
+- **`dev_15` (`collision_nov3_moto`):** Motosiklet izi çarpma öncesi yalnızca `0.47s < 0.50s` sürdü (`is_short_track` sınırı).
+- **`dev_14` / `dev_16` / `dev_17` / `dev_09`:** Ön-kuyruk enkaz karışması veya zayıf lokal piksel/ivme sinyali *(not: `dev_17` doğrudan çiftli temas yerine `blind_dip` enkaz kurtarma dalından yakalanmaktadır)*.
 
 ---
 
@@ -56,7 +66,7 @@
   2. Bu adaylar [`src/local_dip.py#L87`](../src/local_dip.py#L87) içindeki mevcut **tek-geçişli `specs` listesine** eklenir; video fazladan okunmadan darbe anında `Farnebäck` + `Sobel` hesaplanır.
   3. Güçlü piksel darbesi (`of_delta >= 5.0`, `grad_delta >= 5.0`, `of_chaos >= 0.45`) veya sert şekil bozulması + savrulma (OSD) doğrulanırsa `collision` (`source="single_vehicle"`) üretilir ve NMS ile varsa çiftli olayla birleştirilir.
 - **Kodda nerede?**
-  [`src/anomalies.py#L328`](../src/anomalies.py#L328) (`_find_single_vehicle_candidates`) · [`src/anomalies.py#L422`](../src/anomalies.py#L422) (`detect_pairwise_anomalies` içi karar) · [`src/local_dip.py#L87`](../src/local_dip.py#L87) (`run_local_dip_checks`) · [`src/default.yaml#L129`](../src/default.yaml#L129)
+  [`src/anomalies.py#L328`](../src/anomalies.py#L328) (`_find_single_vehicle_candidates`) · [`src/anomalies.py#L422`](../src/anomalies.py#L422) (`detect_pairwise_anomalies` içi karar) · [`src/local_dip.py#L87`](../src/local_dip.py#L87) (`run_local_dip_checks`) · [`src/default.yaml#L131`](../src/default.yaml#L131)
 - **Silsek ne bozulur & Hoca sorarsa 30 sn cevap?**
   Silinirse `dev_19_collision_sep4_single.mp4` gibi tek araçlı kazalar ve ikinci aracın takip edilemediği T-bone çarpışmaları (`dev_11`) kaçar (`collision` Recall `%50 → %30` düşer). *30 sn cevap:* *"İkinci araç olmadan da çarpışmayı yakalamak için, hızlı gelip yol ortasında aniden sıfıra çöken tek araçları aynı tek-geçişli Farnebäck + Sobel darbe kontrolüne sokuyoruz; sıradan bir sert frende piksel kaosu düşükken bariyer/direk darbesinde akış ve kenar enerjisi patlıyor."*
 
@@ -68,7 +78,7 @@
   2. Her `sudden_decel` olayının zaman penceresi (`±1.80s`), üst sınıf olaylarıyla (`suppress_by_classes: ["collision"]`) karşılaştırılır.
   3. Aynı `track_id` paylaşılıyorsa veya olay kutuları belirgin örtüşüyorsa (`IoU >= 0.15`), `sudden_decel` alarmı bastırılır *(kaza dışı bağımsız frenler ve `near_miss + sudden_decel` ikilileri korunur)*.
 - **Kodda nerede?**
-  [`src/anomalies.py#L441`](../src/anomalies.py#L441) (`_suppress_cross_class_decel`) · [`src/anomalies.py#L466`](../src/anomalies.py#L466) (`detect_all_anomalies`) · [`src/default.yaml#L142`](../src/default.yaml#L142)
+  [`src/anomalies.py#L441`](../src/anomalies.py#L441) (`_suppress_cross_class_decel`) · [`src/anomalies.py#L466`](../src/anomalies.py#L466) (`detect_all_anomalies`) · [`src/default.yaml#L144`](../src/default.yaml#L144)
 - **Silsek ne bozulur & Hoca sorarsa 30 sn cevap?**
   Silinirse çarpışma anında duran araçlar fazladan `sudden_decel` FP'si üretir ve `sudden_decel` Precision düşer. *30 sn cevap:* *"Hiyerarşik bir olay önceliğimiz var: bir araç aynı saniyede çarpışma yaşıyorsa hızının sıfırlanması ayrı bir ani fren olayı değil, çarpışmanın doğal sonucudur. Bu yüzden zaman ve kimlik/kutu örtüşmesiyle kaza anındaki ikincil fren alarmını bastırıyoruz."*
 
@@ -77,7 +87,8 @@
 ## Bölüm 3 — AI Agent'lar İçin Teknik Bağlam (Agent Brief)
 
 ### Yeni `src/default.yaml` Anahtarları
-- `anomalies.sudden_decel`: `require_in_roi` (`true`), `group_decel_window_sec` (`1.00`), `group_decel_accel_thresh` (`-0.75`), `group_decel_min_count` (`3`), `group_decel_cos_thresh` (`0.30`).
+- `anomalies.sudden_decel`: `accel_thresh: -1.80`, `min_rel_speed_drop: 0.36`, `min_duration_sec: 0.25`, `require_in_roi` (`true`), `group_decel_window_sec` (`1.00`), `group_decel_accel_thresh` (`-0.75`), `group_decel_min_count` (`3`), `group_decel_cos_thresh` (`0.30`).
+- `anomalies.collision`: `min_duration_sec` (`0.20`), `contact_iomin_min_iou` (`0.20`) ve hız çöküşünde `AND` birleşimi ([`src/anomalies.py#L296`](../src/anomalies.py#L296), [`src/anomalies.py#L407`](../src/anomalies.py#L407)).
 - `anomalies.near_miss`: `min_duration_sec` (`0.25`) + kalibre edilen eşikler (`ttc_thresh: 1.05`, `cpa_dist_bl: 0.25`, `max_iou: 0.30`, `evasive_lat_thresh: 2.60`, `evasive_turn_deg: 40.0`, `merge_gap_sec: 3.50`).
 - `anomalies.single_vehicle_collision`: `enabled`, `min_scale_px`, `min_duration_sec`, `min_pre_speed`, `post_stop_speed`, `post_collapse_ratio`, `min_accel_thresh`, `osd_scale_thresh`, `osd_aspect_thresh`, `dip_of_delta_thresh`, `dip_grad_delta_thresh`, `dip_chaos_thresh`.
 - `anomalies.cross_class_suppression`: `enabled`, `suppress_window_sec`, `suppress_iou_thresh`, `suppress_by_classes`.
