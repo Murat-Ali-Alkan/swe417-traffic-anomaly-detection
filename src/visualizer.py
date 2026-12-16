@@ -153,6 +153,8 @@ def render_annotated_video(
                 if ev["event_type"] in ("collision", "near_miss"):
                     if pip_ev is None or EVENT_PRIORITY[ev["event_type"]] > EVENT_PRIORITY[pip_ev["event_type"]]:
                         pip_ev = ev
+                    if ev["details"].get("source") != "blind_dip" and abs(t_sec - ev["peak_sec"]) > 0.40:
+                        continue
                     col = EVENT_COLORS[ev["event_type"]]
                     bx1, by1, bx2, by2 = [int(round(v * s)) for v, s in zip(ev["bbox"], (sx, sy, sx, sy))]
                     cv2.rectangle(canvas, (bx1 - 8, by1 - 8), (bx2 + 8, by2 + 8), col, 3 if ev["event_type"] == "collision" else 2, cv2.LINE_AA)

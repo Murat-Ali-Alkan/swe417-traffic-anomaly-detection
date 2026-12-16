@@ -1,0 +1,28 @@
+video_name,video_labels,event_type,start_sec,end_sec,notes
+dev_01_normal.mp4,normal,normal,,,Existing dev v1 normal clip
+dev_02_collision.mp4,collision,collision,17.0,19.0,Existing dev v1 night collision with glare
+dev_03_nearmiss.mp4,near_miss,near_miss,11.0,12.5,Existing dev v1 near miss
+dev_04_wrongway.mp4,wrong_way,wrong_way,5.0,27.0,Existing dev v1 wrong way
+dev_05_decel.mp4,sudden_decel;near_miss,sudden_decel,9.0,11.0,Existing dev v1 sudden decel + near miss
+dev_05_decel.mp4,sudden_decel;near_miss,near_miss,9.0,11.0,Existing dev v1 sudden decel + near miss
+dev_06_dark.mp4,sudden_decel;near_miss,sudden_decel,9.0,11.0,Existing dev v1 dark sudden decel + near miss
+dev_06_dark.mp4,sudden_decel;near_miss,near_miss,9.0,11.0,Existing dev v1 dark sudden decel + near miss
+dev_07_normal_road.mp4,normal,normal,,,Normal road traffic
+dev_08_normal_junction.mp4,normal,normal,,,Normal junction traffic
+dev_09_decel_night.mp4,sudden_decel,sudden_decel,10.5,13.0,Dark sudden deceleration
+dev_10_decel_cand.mp4,collision,collision,12.5,14.5,Sideswipe collision
+dev_11_collision_tbone.mp4,collision,collision,11.0,13.0,T-bone collision
+dev_13_collision_nov1.mp4,collision,collision,15.0,17.0,Daytime collision
+dev_14_collision_nov2_night.mp4,collision,collision,4.5,6.5,Night collision
+dev_15_collision_nov3_moto.mp4,collision,collision,16.5,18.5,Motorcycle collision
+dev_16_collision_sep1.mp4,collision,collision,10.5,12.5,Daytime collision
+dev_17_collision_sep2.mp4,collision,collision,4.0,6.0,Daytime collision
+dev_18_collision_sep3_single.mp4,collision,collision,18.0,24.0,Single-vehicle bus collision
+dev_19_collision_sep4_single.mp4,collision,collision,12.0,14.0,Single-vehicle collision
+dev_20_nearmiss_1.mp4,near_miss,near_miss,11.0,15.0,Near miss
+dev_21_nearmiss_2.mp4,near_miss,near_miss,8.5,10.0,Near miss (trimmed 2.2s from start)
+dev_22_normal_highway.mp4,normal,normal,,,Normal highway traffic
+dev_23_normal_junction2.mp4,normal,normal,,,Normal junction traffic
+dev_24_decel_seattle.mp4,normal,normal,,,Normal traffic (trimmed 1.0s from start; verified normal on visual review)
+dev_25_wrongway_1.mp4,wrong_way,wrong_way,2.0,14.0,Wrong way (trimmed 1.0s from start)
+dev_26_wrongway_2.mp4,wrong_way,wrong_way,2.0,17.0,Wrong way

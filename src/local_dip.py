@@ -67,15 +67,15 @@ def find_stopped_debris_clusters(roi_df, bc_cfg):
     return clusters
 
 
-def run_local_dip_checks(video_path, candidates, debris_clusters, frame_size, t_video_end, col_cfg, bc_cfg, dip_cfg, prep_cfg):
-    """Aday çarpışma ve enkaz pencereleri için tek geçişte Farnebäck + Sobel sinyallerini hesaplar."""
+def run_local_dip_checks(video_path, candidates, debris_clusters, frame_size, t_video_end, col_cfg, bc_cfg, dip_cfg, prep_cfg, single_candidates=None):
+    """Aday çarpışma, tek-araç darbe ve enkaz pencereleri için tek geçişte Farnebäck + Sobel hesaplar."""
     if video_path is None or not Path(video_path).is_file():
         return
 
     specs = []
     for c in candidates:
-        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"])
-        if not (contact and c["fast_collapsed"] and max(c["pre_v"]) >= col_cfg["min_pre_speed_fast"]):
+        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"] and c["max_iou"] >= float(col_cfg.get("contact_iomin_min_iou", 0.12)))
+        if not (contact and (c["end_sec"] - c["start_sec"]) >= float(col_cfg.get("min_duration_sec", 0.0)) and c["fast_collapsed"] and max(c["pre_v"]) >= col_cfg["min_pre_speed_fast"]):
             continue
         uboxes = c.get("_seg_uboxes") or [c["peak_ubox"]]
         ub = [min(b[0] for b in uboxes), min(b[1] for b in uboxes), max(b[2] for b in uboxes), max(b[3] for b in uboxes)]
@@ -83,6 +83,13 @@ def run_local_dip_checks(video_path, candidates, debris_clusters, frame_size, t_
         if roi[2] - roi[0] >= 12 and roi[3] - roi[1] >= 12:
             t_pk = float(c["peak_sec"])
             specs.append({"roi": roi, "t_lo": max(0.0, t_pk - 1.2), "t_hi": t_pk + 0.8, "imp_lo": t_pk - 0.35, "imp_hi": t_pk + 0.60, "crops": [], "target": c})
+
+    # [TEK ARACLI CARPISMA DIP] Tek-araç darbe adaylarını aynı tek-geçişli specs listesine ekle
+    for sc in (single_candidates or []):
+        roi = expand_roi(sc["bbox"], dip_cfg["union_pad_ratio"], frame_size[0], frame_size[1])
+        if roi[2] - roi[0] >= 12 and roi[3] - roi[1] >= 12:
+            t_pk = float(sc["peak_sec"])
+            specs.append({"roi": roi, "t_lo": max(0.0, t_pk - 1.2), "t_hi": t_pk + 0.8, "imp_lo": t_pk - 0.35, "imp_hi": t_pk + 0.60, "crops": [], "target": sc})
 
     for cl in debris_clusters:
         dur = float(cl["t_last"] - cl["t_appear"])

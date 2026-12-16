@@ -119,22 +119,45 @@ def detect_wrong_way_events(roi_df, video_id, cfg):
     return raw
 
 
-# [ANI YAVASLAMA KURALI] Bileşik 3 şart: sert ivme + bağıl hız düşüşü + hareketli ön hız
+# [ANI YAVASLAMA & KIRMIZI ISIK FILTRESI] Bileşik sert fren + in_roi + toplu kuyruk yavaşlama elemesi
 def detect_sudden_decel_events(df, video_id, cfg):
-    """Bileşik sert fren kuralı: yüksek negatif ivme + bağıl hız düşüşü + hareketli ön hız."""
+    """Bileşik sert fren kuralı: yüksek negatif ivme + bağıl hız düşüşü + kırmızı ışık/kuyruk filtresi."""
     if df.empty:
         return []
+    req_roi = bool(cfg.get("require_in_roi", True)) and ("in_roi" in df.columns)
+    grp_min = int(cfg.get("group_decel_min_count", 0))
+    grp_win = float(cfg.get("group_decel_window_sec", 1.0))
+    grp_acc = float(cfg.get("group_decel_accel_thresh", -0.60))
+    grp_cos = float(cfg.get("group_decel_cos_thresh", 0.30))
+
+    # Kırmızı ışık / trafik kuyruğu kontrolü için eşzamanlı yavaşlayan diğer araç havuzu
+    pool_mask = (~df["is_parked"].astype(bool)) & (~df["is_short_track"].astype(bool)) & df["accel_valid"].astype(bool) & (df["accel_long_norm"] <= grp_acc)
+    if req_roi:
+        pool_mask = pool_mask & df["in_roi"].astype(bool)
+    decel_pool = df[pool_mask][["track_id", "timestamp_sec", "heading_rad"]] if grp_min > 0 else None
+
     events = []
     for tid, grp in df.groupby("track_id", sort=True):
         if bool(grp["is_parked"].iloc[0]) or bool(grp["is_short_track"].iloc[0]):
             continue
         trk = grp.sort_values("frame_idx").reset_index(drop=True)
-        hard = trk[trk["accel_valid"].astype(bool) & (trk["accel_long_norm"] <= cfg["accel_thresh"]) & (trk["rel_speed_drop"] >= cfg["min_rel_speed_drop"]) & (trk["speed_prev_norm"] >= cfg["min_speed_prev"])].reset_index(drop=True)
+        mask = trk["accel_valid"].astype(bool) & (trk["accel_long_norm"] <= cfg["accel_thresh"]) & (trk["rel_speed_drop"] >= cfg["min_rel_speed_drop"]) & (trk["speed_prev_norm"] >= cfg["min_speed_prev"])
+        if req_roi:
+            mask = mask & trk["in_roi"].astype(bool)
+        hard = trk[mask].reset_index(drop=True)
         for lo, hi in _group_intervals(hard["timestamp_sec"].to_numpy(float), cfg["max_gap_sec"]):
             seg = hard.iloc[lo : hi + 1]
             if float(seg["timestamp_sec"].iloc[-1] - seg["timestamp_sec"].iloc[0]) < cfg["min_duration_sec"]:
                 continue
             pk_r = seg.iloc[int(np.argmin(seg["accel_long_norm"].to_numpy(float)))]
+            if decel_pool is not None and not decel_pool.empty:
+                pk_t, pk_h = float(pk_r["timestamp_sec"]), float(pk_r["heading_rad"])
+                others = decel_pool[(decel_pool["track_id"] != tid) & (np.abs(decel_pool["timestamp_sec"] - pk_t) <= grp_win)]
+                if np.isfinite(pk_h) and not others.empty:
+                    oh = others["heading_rad"].to_numpy(float)
+                    others = others[(~np.isfinite(oh)) | (np.cos(oh - pk_h) >= grp_cos)]
+                if int(others["track_id"].nunique()) >= grp_min:
+                    continue
             min_a, max_d = float(seg["accel_long_norm"].min()), float(seg["rel_speed_drop"].max())
             score = float(np.clip(0.55 * min(1.0, abs(min_a) / 3.5) + 0.45 * min(1.0, max_d / 0.85), 0.0, 1.0))
             events.append(_make_event(
@@ -270,7 +293,7 @@ def _measure_pair_behavior_and_osd(roi_df, candidates, frame_size, nm_cfg, col_c
                     osd_asp = max(osd_asp, float(np.max(np.abs(np.log(np.maximum(1e-3, asp[win] / np.maximum(1e-3, asp_sm[win])))))))
 
         fi = 0 if pre_vs[0] >= pre_vs[1] else 1
-        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and (post_vs[fi] <= col_cfg["post_stop_speed"] or (pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"])))
+        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and post_vs[fi] <= col_cfg["post_stop_speed"] and pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"])
         c.update({"pre_v": pre_vs, "fast_collapsed": fast_collapsed, "any_evasive": any(evasive_f), "fast_evasive": evasive_f[fi], "min_accel": round(min_acc, 2), "max_drop": round(max_drop, 2), "max_turn_deg": round(max_turn, 1), "osd_sc": round(osd_sc, 3), "osd_asp": round(osd_asp, 3)})
 
 
@@ -302,37 +325,107 @@ def _merge_pairwise_events(events, gap_map):
     return kept
 
 
-# [CARPISMA & KIL PAYI KARAR MOTORU] Çift-bazlı collision, near_miss ve blind_dip kuralları
+# [TEK ARACLI CARPISMA ADAYLARI] Direk/bariyer/kaldırım çarpmasında yüksek ön hız -> ani duruş + OSD
+def _find_single_vehicle_candidates(roi_df, frame_size, sv_cfg, col_cfg):
+    """Başka araç olmadan in_roi içinde aniden duran tek araçlı çarpışma adaylarını bulur."""
+    if not sv_cfg or not sv_cfg.get("enabled", True) or roi_df.empty:
+        return []
+    fw, fh, edge_m = float(frame_size[0]), float(frame_size[1]), float(col_cfg["edge_loss_margin_px"])
+    t_end = float(roi_df["timestamp_sec"].max())
+    cands = []
+    for tid, grp in roi_df.groupby("track_id", sort=True):
+        if bool(grp["is_parked"].iloc[0]) or bool(grp["is_short_track"].iloc[0]):
+            continue
+        g = grp.sort_values("frame_idx").reset_index(drop=True)
+        if float(g["scale_smooth"].median()) < sv_cfg["min_scale_px"]:
+            continue
+        hits = g[g["in_roi"].astype(bool) & (~g["is_border_clipped"].astype(bool)) & g["accel_valid"].astype(bool) & (g["accel_long_norm"] <= sv_cfg["min_accel_thresh"]) & (g["speed_prev_norm"] >= sv_cfg["min_pre_speed"])]
+        if hits.empty:
+            continue
+        tc = g["timestamp_sec"].to_numpy(float)
+        for lo, hi in _group_intervals(hits["timestamp_sec"].to_numpy(float), 2.0):
+            seg = hits.iloc[lo : hi + 1]
+            if float(seg["timestamp_sec"].iloc[-1] - seg["timestamp_sec"].iloc[0]) < float(sv_cfg.get("min_duration_sec", 0.35)):
+                continue
+            pk_r = seg.iloc[int(np.argmin(seg["accel_long_norm"].to_numpy(float)))]
+            t_pk = float(pk_r["timestamp_sec"])
+            pre, post = g[(tc >= t_pk - 1.5) & (tc <= t_pk - 0.3)], g[(tc >= t_pk + 0.3) & (tc <= t_pk + 2.0)]
+            pre_v = float(pre["speed_norm"].quantile(0.75)) if not pre.empty else float(pk_r["speed_prev_norm"])
+            if pre_v < sv_cfg["min_pre_speed"]:
+                continue
+            if not post.empty:
+                post_v = float(post["speed_norm"].median())
+                collapsed = (post_v <= sv_cfg["post_stop_speed"]) and ((post_v / max(1e-6, pre_v)) <= sv_cfg["post_collapse_ratio"])
+            else:
+                lr = g.iloc[-1]
+                near_edge = (lr["x1"] <= edge_m) or (lr["y1"] <= edge_m) or ((fw - lr["x2"]) <= edge_m) or ((fh - lr["y2"]) <= edge_m)
+                post_v, collapsed = -1.0, (float(tc[-1]) <= t_pk + 0.5) and (not near_edge) and (t_end - float(tc[-1]) > 1.0)
+            if not collapsed:
+                continue
+            shock = g[(tc >= t_pk - 0.8) & (tc <= t_pk + 0.6)]
+            mv = shock[shock["speed_norm"] >= 0.30]
+            max_turn = _max_turn_deg(mv["heading_rad"].to_numpy(float)) if len(mv) >= 3 else 0.0
+            osd_sc = osd_asp = 0.0
+            nb = g[~g["is_border_clipped"].astype(bool)]
+            if len(nb) >= 5:
+                sc_raw, sc_sm = nb["scale_px"].to_numpy(float), np.maximum(1.0, nb["scale_smooth"].to_numpy(float))
+                asp = np.maximum(1.0, (nb["x2"] - nb["x1"]).to_numpy(float)) / np.maximum(1.0, (nb["y2"] - nb["y1"]).to_numpy(float))
+                asp_sm = pd.Series(asp).rolling(9, center=True, min_periods=3).median().to_numpy(float)
+                win = (nb["timestamp_sec"].to_numpy(float) >= t_pk - 0.45) & (nb["timestamp_sec"].to_numpy(float) <= t_pk + 0.60)
+                if np.any(win):
+                    osd_sc = float(np.max(np.abs(sc_raw[win] - sc_sm[win]) / sc_sm[win]))
+                    osd_asp = float(np.max(np.abs(np.log(np.maximum(1e-3, asp[win] / np.maximum(1e-3, asp_sm[win]))))))
+            cands.append({
+                "tid": int(tid), "cls": str(g["dominant_class"].iloc[0]),
+                "start_sec": round(float(seg["timestamp_sec"].iloc[0]), 2), "peak_sec": round(t_pk, 2), "end_sec": round(float(seg["timestamp_sec"].iloc[-1]), 2),
+                "bbox": [round(float(pk_r[k]), 1) for k in ("x1", "y1", "x2", "y2")],
+                "pre_v": round(pre_v, 2), "post_v": round(post_v, 2), "min_accel": round(float(seg["accel_long_norm"].min()), 2),
+                "max_turn_deg": round(max_turn, 1), "osd_sc": round(osd_sc, 3), "osd_asp": round(osd_asp, 3),
+            })
+    return cands
+
+
+# [CARPISMA & KIL PAYI KARAR MOTORU] Çift-bazlı collision, near_miss, tek-araç ve blind_dip kuralları
 def detect_pairwise_anomalies(roi_df, video_id, cfg, video_path=None, frame_size=None, config_path=None):
-    """`near_miss` ve `collision` (lokal DIP + gece/parlama enkaz kurtarma dahil) olaylarını üretir."""
+    """`near_miss` ve `collision` (çiftli, tek-araç ve gece enkaz kurtarma dahil) olaylarını üretir."""
     if roi_df.empty:
         return []
     if frame_size is None:
         frame_size = (max(64, int(np.ceil(roi_df["x2"].max())) + 1), max(64, int(np.ceil(roi_df["y2"].max())) + 1))
 
     nm_cfg, col_cfg, bc_cfg, dip_cfg = cfg["near_miss"], cfg["collision"], cfg["blind_collision"], cfg["local_dip"]
+    sv_cfg = cfg.get("single_vehicle_collision", {})
     candidates = _find_approaching_pairs(roi_df, nm_cfg)
     _measure_pair_behavior_and_osd(roi_df, candidates, frame_size, nm_cfg, col_cfg)
+    single_cands = _find_single_vehicle_candidates(roi_df, frame_size, sv_cfg, col_cfg)
     debris = find_stopped_debris_clusters(roi_df, bc_cfg)
-    run_local_dip_checks(video_path, candidates, debris, frame_size, float(roi_df["timestamp_sec"].max()), col_cfg, bc_cfg, dip_cfg, load_config("preprocess", config_path))
+    run_local_dip_checks(video_path, candidates, debris, frame_size, float(roi_df["timestamp_sec"].max()), col_cfg, bc_cfg, dip_cfg, load_config("preprocess", config_path), single_candidates=single_cands)
 
     raw = []
     for c in candidates:
         min_pre, max_pre = min(c["pre_v"]), max(c["pre_v"])
-        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"])
+        contact = (c["min_d_bl"] <= col_cfg["contact_dist_bl"]) or (c["max_iou"] >= col_cfg["contact_iou"]) or (c["max_iomin"] >= col_cfg["contact_iomin"] and c["max_iou"] >= float(col_cfg.get("contact_iomin_min_iou", 0.12)))
         of_d, of_c, gr_d = float(c.get("of_delta") or 0.0), float(c.get("of_chaos") or 0.0), float(c.get("grad_delta") or 0.0)
         dip_hit = (of_d >= col_cfg["dip_of_delta_thresh"] and gr_d >= col_cfg["dip_grad_delta_thresh"]) or (of_d >= col_cfg["dip_of_delta_thresh"] + 1.0 and of_c >= col_cfg["dip_chaos_thresh"])
         osd_hit = (c["osd_sc"] >= col_cfg["osd_scale_thresh"] or c["osd_asp"] >= col_cfg["osd_aspect_thresh"]) and (c["max_turn_deg"] >= 25.0 or c["min_accel"] <= -2.0)
 
-        if contact and c["max_v_close"] >= col_cfg["min_closing_speed"] and c["max_rel_v"] >= col_cfg["min_rel_speed"] and max_pre >= col_cfg["min_pre_speed_fast"] and c["fast_collapsed"] and (dip_hit or osd_hit):
+        if contact and (c["end_sec"] - c["start_sec"]) >= float(col_cfg.get("min_duration_sec", 0.0)) and c["max_v_close"] >= col_cfg["min_closing_speed"] and c["max_rel_v"] >= col_cfg["min_rel_speed"] and max_pre >= col_cfg["min_pre_speed_fast"] and c["fast_collapsed"] and (dip_hit or osd_hit):
             score = float(np.clip(0.45 + 0.35 * max(min(1.0, max(of_d / 6.0, gr_d / 5.0)), min(1.0, max(c["osd_sc"] / 0.30, c["osd_asp"] / 0.40))) + 0.20 * min(1.0, c["max_iou"] / 0.30), 0.0, 1.0))
             raw.append(_make_event(video_id, "collision", c["start_sec"], c["peak_sec"], c["end_sec"], c["pair"], c["classes"], c["peak_ubox"], score, {"source": "pairwise", "min_d_bl": c["min_d_bl"], "max_iou": c["max_iou"], "of_delta": c.get("of_delta"), "grad_delta": c.get("grad_delta")}))
             continue
 
         evasive_ok = c["fast_evasive"] if c["max_iou"] >= 0.15 else c["any_evasive"]
-        if (not c["any_parked"]) and min_pre >= nm_cfg["min_pre_speed_both"] and max_pre >= nm_cfg["min_pre_speed_fast"] and c["min_d_bl"] <= nm_cfg["max_min_dist_bl"] and c["max_v_close"] >= nm_cfg["min_closing_speed"] and c["min_ttc"] <= nm_cfg["ttc_thresh"] and c["min_cpa_bl"] <= nm_cfg["cpa_dist_bl"] and c["max_iou"] <= nm_cfg["max_iou"] and evasive_ok:
+        if (not c["any_parked"]) and (c["end_sec"] - c["start_sec"]) >= float(nm_cfg.get("min_duration_sec", 0.0)) and min_pre >= nm_cfg["min_pre_speed_both"] and max_pre >= nm_cfg["min_pre_speed_fast"] and c["min_d_bl"] <= nm_cfg["max_min_dist_bl"] and c["max_v_close"] >= nm_cfg["min_closing_speed"] and c["min_ttc"] <= nm_cfg["ttc_thresh"] and c["min_cpa_bl"] <= nm_cfg["cpa_dist_bl"] and c["max_iou"] <= nm_cfg["max_iou"] and evasive_ok:
             score = float(np.clip(0.35 * np.clip(1.0 - c["min_ttc"] / max(0.5, nm_cfg["ttc_thresh"]), 0.0, 1.0) + 0.30 * np.clip(1.0 - c["min_cpa_bl"] / max(0.2, nm_cfg["cpa_dist_bl"]), 0.0, 1.0) + 0.35 * min(1.0, max(c["max_drop"] / 0.80, abs(c["min_accel"]) / 3.0)), 0.0, 1.0))
             raw.append(_make_event(video_id, "near_miss", c["start_sec"], c["peak_sec"], c["end_sec"], c["pair"], c["classes"], c["peak_ubox"], score, {"min_ttc": c["min_ttc"], "min_cpa_bl": c["min_cpa_bl"], "min_accel": c["min_accel"], "max_drop": c["max_drop"]}))
+
+    for sc in single_cands:
+        of_d, of_c, gr_d = float(sc.get("of_delta") or 0.0), float(sc.get("of_chaos") or 0.0), float(sc.get("grad_delta") or 0.0)
+        dip_hit = (of_d >= sv_cfg["dip_of_delta_thresh"] and gr_d >= sv_cfg["dip_grad_delta_thresh"] and of_c >= sv_cfg["dip_chaos_thresh"])
+        osd_hit = (sc["osd_sc"] >= sv_cfg["osd_scale_thresh"] or sc["osd_asp"] >= sv_cfg["osd_aspect_thresh"]) and (sc["max_turn_deg"] >= 35.0 and sc["min_accel"] <= -3.0)
+        if dip_hit or osd_hit:
+            score = float(np.clip(0.50 + 0.50 * max(min(1.0, max(of_d / 7.0, gr_d / 6.0)), min(1.0, max(sc["osd_sc"] / 0.35, sc["osd_asp"] / 0.45))), 0.0, 1.0))
+            raw.append(_make_event(video_id, "collision", sc["start_sec"], sc["peak_sec"], sc["end_sec"], [sc["tid"]], [sc["cls"]], sc["bbox"], score, {"source": "single_vehicle", "pre_v": sc["pre_v"], "post_v": sc["post_v"], "of_delta": sc.get("of_delta"), "grad_delta": sc.get("grad_delta"), "osd_sc": sc["osd_sc"]}))
 
     for cl in debris:
         of_d, of_m, of_c, gr_d = float(cl.get("of_delta") or 0.0), float(cl.get("of_mag") or 0.0), float(cl.get("of_chaos") or 0.0), float(cl.get("grad_delta") or 0.0)
@@ -345,6 +438,31 @@ def detect_pairwise_anomalies(roi_df, video_id, cfg, video_path=None, frame_size
     return _merge_pairwise_events(raw, {"collision": col_cfg["merge_gap_sec"], "near_miss": nm_cfg["merge_gap_sec"]})
 
 
+# [CAPRAZ-SINIF BASKILAMA] Çarpışma/ramak kala anındaki aynı aracın ayrı sudden_decel alarmını bastırır
+def _suppress_cross_class_decel(events, sup_cfg):
+    """Aynı zaman penceresinde collision veya near_miss içinde yer alan aracın sudden_decel alarmını bastırır."""
+    if not sup_cfg or not sup_cfg.get("enabled", True):
+        return events
+    win = float(sup_cfg.get("suppress_window_sec", 1.8))
+    iou_th = float(sup_cfg.get("suppress_iou_thresh", 0.15))
+    parent_types = set(sup_cfg.get("suppress_by_classes", ["collision", "near_miss"]))
+    parents = [e for e in events if e["event_type"] in parent_types]
+    if not parents:
+        return events
+    kept = []
+    for ev in events:
+        if ev["event_type"] == "sudden_decel":
+            ev_ids = set(ev["track_ids"])
+            if any(
+                ev["start_sec"] <= p["end_sec"] + win and ev["end_sec"] >= p["start_sec"] - win
+                and (bool(ev_ids & set(p["track_ids"])) or _bbox_overlap(ev["bbox"], p["bbox"])[0] >= iou_th)
+                for p in parents
+            ):
+                continue
+        kept.append(ev)
+    return kept
+
+
 def detect_all_anomalies(roi_df, video_id="", config=None, config_path=None, video_path=None, frame_size=None, mode="all"):
     """Tek bir video için tüm 4 anomali sınıfını ortak olay şemasında döndürür."""
     cfg = config if config is not None else load_config("anomalies", config_path)
@@ -354,6 +472,8 @@ def detect_all_anomalies(roi_df, video_id="", config=None, config_path=None, vid
         events.extend(detect_sudden_decel_events(roi_df, video_id, cfg["sudden_decel"]))
     if mode in ("all", "pairwise"):
         events.extend(detect_pairwise_anomalies(roi_df, video_id, cfg, video_path=video_path, frame_size=frame_size, config_path=config_path))
+    if mode == "all":
+        events = _suppress_cross_class_decel(events, cfg.get("cross_class_suppression"))
     events.sort(key=lambda e: (e["start_sec"], e["event_type"], -e["score"]))
     return events
 
