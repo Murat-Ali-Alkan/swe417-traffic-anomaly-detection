@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+    <marker id="arrowHead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#94A3B8" />
+    </marker>
+    <marker id="arrowDip" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#2DD4BF" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="900" fill="#0B1120" rx="12" />
+
+  <!-- BAŞLIK & RENK LEJANDI -->
+  <text x="36" y="40" font-size="21.5" font-weight="700" fill="#F8FAFC">Sabit CCTV Kavşak Trafik Anomali Tespiti — Uçtan Uca Sistem Mimarisi</text>
+  <text x="36" y="66" font-size="13.5" fill="#94A3B8">SWE 417 Sayısal Görüntü İşleme  •  Hibrit Tasarım: Derin Öğrenme Gözlemci + Klasik DIP &amp; Fizik Doğrulama</text>
+
+  <g transform="translate(888, 28)">
+    <rect x="0" y="0" width="168" height="30" rx="15" fill="#134E4A" stroke="#2DD4BF" stroke-width="1.2" />
+    <circle cx="16" cy="15" r="5" fill="#2DD4BF" />
+    <text x="28" y="19.5" font-size="12" font-weight="600" fill="#99F6E4">Klasik DIP / Sinyal</text>
+
+    <rect x="180" y="0" width="136" height="30" rx="15" fill="#312E81" stroke="#818CF8" stroke-width="1.2" />
+    <circle cx="196" cy="15" r="5" fill="#818CF8" />
+    <text x="208" y="19.5" font-size="12" font-weight="600" fill="#C7D2FE">DL Gözlemci</text>
+
+    <rect x="328" y="0" width="168" height="30" rx="15" fill="#78350F" stroke="#FBBF24" stroke-width="1.2" />
+    <circle cx="344" cy="15" r="5" fill="#FBBF24" />
+    <text x="356" y="19.5" font-size="12" font-weight="600" fill="#FDE68A">Fizik &amp; Kurallar</text>
+
+    <rect x="508" y="0" width="168" height="30" rx="15" fill="#4C1D95" stroke="#A78BFA" stroke-width="1.2" />
+    <circle cx="524" cy="15" r="5" fill="#A78BFA" />
+    <text x="536" y="19.5" font-size="12" font-weight="600" fill="#DDD6FE">Çıktı &amp; Doğrulama</text>
+  </g>
+
+  <line x1="36" y1="84" x2="1564" y2="84" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- ÜST SATIR -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="106" width="180" height="226" rx="12" fill="#172033" stroke="#94A3B8" stroke-width="1.8" />
+    <rect x="50" y="120" width="70" height="24" rx="12" fill="#334155" />
+    <text x="85" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#E2E8F0">GİRDİ</text>
+    <text x="50" y="170" font-size="16.5" font-weight="700" fill="#F8FAFC">Sabit CCTV</text>
+    <text x="50" y="191" font-size="14" font-weight="600" fill="#94A3B8">Kavşak Videosu</text>
+    <line x1="50" y1="206" x2="202" y2="206" stroke="#1E293B" stroke-width="1" />
+    <text x="50" y="230" font-size="12.5" fill="#E2E8F0">• Kalibrasyonsuz</text>
+    <text x="50" y="254" font-size="12.5" fill="#E2E8F0">• 10–30 FPS (değişken)</text>
+    <text x="50" y="278" font-size="12.5" fill="#E2E8F0">• Gündüz / Gece far</text>
+    <text x="50" y="302" font-size="12.5" fill="#E2E8F0">• Manuel çizim yok</text>
+  </g>
+
+  <line x1="216" y1="219" x2="245" y2="219" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arrowHead)" />
+
+  <g filter="url(#cardShadow)">
+    <rect x="248" y="106" width="260" height="226" rx="12" fill="#0A2226" stroke="#2DD4BF" stroke-width="2" />
+    <rect x="264" y="120" width="166" height="24" rx="12" fill="#134E4A" />
+    <text x="347" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#99F6E4">KATMAN 0 • KLASİK DIP</text>
+    <text x="264" y="170" font-size="17" font-weight="700" fill="#F8FAFC">Ön İşleme</text>
+    <text x="264" y="190" font-size="12" font-weight="600" fill="#99F6E4">preprocess.py</text>
+    <line x1="264" y1="204" x2="492" y2="204" stroke="#1E293B" stroke-width="1" />
+    <text x="264" y="228" font-size="13" fill="#E2E8F0">• Ardışık gri kare farkı</text>
+    <text x="276" y="247" font-size="12.5" font-weight="600" fill="#99F6E4">(cv2.absdiff)</text>
+    <text x="264" y="273" font-size="13" fill="#E2E8F0">• Donmuş kareleri eler</text>
+    <text x="264" y="297" font-size="13" fill="#E2E8F0">• Gerçek timestamp_sec korur</text>
+    <text x="264" y="319" font-size="12" fill="#94A3B8">→ Sahte ani freni engeller</text>
+  </g>
+
+  <line x1="508" y1="219" x2="537" y2="219" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arrowHead)" />
+
+  <g filter="url(#cardShadow)">
+    <rect x="540" y="106" width="290" height="226" rx="12" fill="#15193B" stroke="#818CF8" stroke-width="2" />
+    <rect x="556" y="120" width="196" height="24" rx="12" fill="#312E81" />
+    <text x="654" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#C7D2FE">KATMAN 1–2 • DL GÖZLEMCİ</text>
+    <text x="556" y="170" font-size="17" font-weight="700" fill="#F8FAFC">Tespit &amp; Takip</text>
+    <text x="556" y="190" font-size="12" font-weight="600" fill="#C7D2FE">detect_track.py</text>
+    <line x1="556" y1="204" x2="814" y2="204" stroke="#1E293B" stroke-width="1" />
+    <text x="556" y="228" font-size="13" fill="#E2E8F0">• YOLO26m (@960px yüksek detay)</text>
+    <text x="556" y="253" font-size="13" fill="#E2E8F0">• Agnostic NMS (ikiz kutu silme)</text>
+    <text x="556" y="278" font-size="13" fill="#E2E8F0">• ByteTrack kalıcı araç ID'si</text>
+    <text x="556" y="303" font-size="13" fill="#E2E8F0">• Dominant sınıf oylaması</text>
+    <text x="556" y="322" font-size="12" fill="#94A3B8">→ Yalnızca ham kutu &amp; iz üretir</text>
+  </g>
+
+  <line x1="830" y1="219" x2="859" y2="219" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arrowHead)" />
+
+  <g filter="url(#cardShadow)">
+    <rect x="862" y="106" width="340" height="226" rx="12" fill="#0A2226" stroke="#2DD4BF" stroke-width="2" />
+    <rect x="878" y="120" width="186" height="24" rx="12" fill="#134E4A" />
+    <text x="971" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#99F6E4">KATMAN 3 • SİNYAL &amp; FİZİK</text>
+    <text x="878" y="170" font-size="17" font-weight="700" fill="#F8FAFC">Perspektifsiz Kinematik</text>
+    <text x="878" y="190" font-size="12" font-weight="600" fill="#99F6E4">kinematics.py</text>
+    <line x1="878" y1="204" x2="1186" y2="204" stroke="#1E293B" stroke-width="1" />
+    <text x="878" y="228" font-size="13" fill="#E2E8F0">• Zemin temas noktası + boşluk kırpma</text>
+    <text x="878" y="253" font-size="13" fill="#E2E8F0">• 1D Medyan + Savitzky-Golay (FPS-uyumlu)</text>
+    <text x="878" y="278" font-size="13" fill="#E2E8F0">• Kalibrasyonsuz hız: bl/s + sınıf ölçeği</text>
+    <text x="878" y="303" font-size="13" fill="#E2E8F0">• Boylamasına (fren) &amp; Yanal (savrulma) ivme</text>
+    <text x="878" y="322" font-size="12" fill="#94A3B8">→ Titremeyi atar, gerçek fren eğrisini korur</text>
+  </g>
+
+  <line x1="1202" y1="219" x2="1231" y2="219" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#arrowHead)" />
+
+  <g filter="url(#cardShadow)">
+    <rect x="1234" y="106" width="330" height="226" rx="12" fill="#0A2226" stroke="#2DD4BF" stroke-width="2" />
+    <rect x="1250" y="120" width="212" height="24" rx="12" fill="#134E4A" />
+    <text x="1356" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#99F6E4">KATMAN 4 • MORFOLOJİ + LOTO</text>
+    <text x="1250" y="170" font-size="17" font-weight="700" fill="#F8FAFC">Otomatik Yol &amp; Yön</text>
+    <text x="1250" y="190" font-size="12" font-weight="600" fill="#99F6E4">roi.py</text>
+    <line x1="1250" y1="204" x2="1548" y2="204" stroke="#1E293B" stroke-width="1" />
+    <text x="1250" y="228" font-size="13" fill="#E2E8F0">• Park &amp; kısa gürültülü izleri eler</text>
+    <text x="1250" y="253" font-size="13" fill="#E2E8F0">• MORPH_CLOSE + dilate → Yol Maskesi</text>
+    <text x="1250" y="278" font-size="13" fill="#E2E8F0">• LOTO + cKDTree → Şerit Akış Yönü</text>
+    <text x="1250" y="303" font-size="13" fill="#E2E8F0">• Çift yön / seyrek şeritte çekimserlik</text>
+    <text x="1250" y="322" font-size="12" fill="#94A3B8">→ Morfoloji = yer  |  LOTO = yön</text>
+  </g>
+
+  <!-- GEÇİŞ BAĞLANTISI -->
+  <path d="M 1399 332 L 1399 360 L 610 360 L 610 387" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#arrowHead)" />
+  <rect x="796" y="348" width="420" height="24" rx="12" fill="#111A2E" stroke="#334155" stroke-width="1.2" />
+  <text x="1006" y="364" text-anchor="middle" font-size="12" font-weight="600" fill="#94A3B8">Temiz İzler + Kinematik (bl/s) + Yol Maskesi + LOTO Yönü</text>
+
+  <!-- ALT SATIR SOL: KATMAN 5 -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="390" width="1152" height="426" rx="14" fill="#111A2E" stroke="#FBBF24" stroke-width="2" />
+  </g>
+  <rect x="56" y="405" width="290" height="24" rx="12" fill="#78350F" />
+  <text x="201" y="421" text-anchor="middle" font-size="12" font-weight="700" fill="#FDE68A">KATMAN 5 • KURAL MOTORU + LOKAL DIP</text>
+  <text x="360" y="422" font-size="16.5" font-weight="700" fill="#F8FAFC">4 Sınıf Anomali Tespiti &amp; Piksel Seviyesi Doğrulama</text>
+  <text x="1168" y="421" text-anchor="end" font-size="12" font-weight="600" fill="#94A3B8">anomalies.py  +  local_dip.py</text>
+
+  <g>
+    <rect x="56" y="444" width="265" height="168" rx="10" fill="#0F172A" stroke="#E879F9" stroke-width="1.8" />
+    <rect x="70" y="456" width="90" height="22" rx="11" fill="#701A75" />
+    <text x="115" y="471" text-anchor="middle" font-size="12" font-weight="700" fill="#F5D0FE">TERS YÖN</text>
+    <text x="307" y="471" text-anchor="end" font-size="12" font-weight="600" fill="#94A3B8">wrong_way</text>
+    <line x1="70" y1="487" x2="307" y2="487" stroke="#1E293B" stroke-width="1" />
+    <text x="70" y="510" font-size="12.5" fill="#E2E8F0">• LOTO yönüne &gt; 120° ters açı</text>
+    <text x="70" y="534" font-size="12.5" fill="#E2E8F0">• Sürekli ters sürüş penceresi</text>
+    <text x="70" y="558" font-size="12.5" fill="#E2E8F0">• Çift yönlü yolda çekimser</text>
+    <text x="70" y="582" font-size="12.5" fill="#E2E8F0">• Park araçlar hariç tutulur</text>
+  </g>
+
+  <g>
+    <rect x="339" y="444" width="265" height="168" rx="10" fill="#0F172A" stroke="#FB923C" stroke-width="1.8" />
+    <rect x="353" y="456" width="122" height="22" rx="11" fill="#7C2D12" />
+    <text x="414" y="471" text-anchor="middle" font-size="12" font-weight="700" fill="#FED7AA">ANİ YAVAŞLAMA</text>
+    <text x="590" y="471" text-anchor="end" font-size="12" font-weight="600" fill="#94A3B8">sudden_decel</text>
+    <line x1="353" y1="487" x2="590" y2="487" stroke="#1E293B" stroke-width="1" />
+    <text x="353" y="510" font-size="12.5" font-weight="600" fill="#E2E8F0">• 3'lü bileşik kural gerekir:</text>
+    <text x="353" y="534" font-size="12.5" fill="#E2E8F0">  1) Yüksek ön-hız eşiği</text>
+    <text x="353" y="558" font-size="12.5" fill="#E2E8F0">  2) Sert boylamasına fren</text>
+    <text x="353" y="582" font-size="12.5" fill="#E2E8F0">  3) Kısa sürede yüksek % düşüş</text>
+  </g>
+
+  <g>
+    <rect x="622" y="444" width="265" height="168" rx="10" fill="#0F172A" stroke="#FACC15" stroke-width="1.8" />
+    <rect x="636" y="456" width="84" height="22" rx="11" fill="#713F12" />
+    <text x="678" y="471" text-anchor="middle" font-size="12" font-weight="700" fill="#FEF08A">KIL PAYI</text>
+    <text x="873" y="471" text-anchor="end" font-size="12" font-weight="600" fill="#94A3B8">near_miss</text>
+    <line x1="636" y1="487" x2="873" y2="487" stroke="#1E293B" stroke-width="1" />
+    <text x="636" y="510" font-size="12.5" fill="#E2E8F0">• 2 hareketli araç çifti</text>
+    <text x="636" y="534" font-size="12.5" fill="#E2E8F0">• TTC &amp; CPA çarpışma riski</text>
+    <text x="636" y="558" font-size="12.5" font-weight="600" fill="#E2E8F0">• Kaçınma kanıtı şartı:</text>
+    <text x="636" y="582" font-size="12.5" fill="#E2E8F0">  Sert fren VEYA yanal savrulma</text>
+  </g>
+
+  <g>
+    <rect x="905" y="444" width="263" height="168" rx="10" fill="#0F172A" stroke="#F87171" stroke-width="2" />
+    <rect x="919" y="456" width="96" height="22" rx="11" fill="#7F1D1D" />
+    <text x="967" y="471" text-anchor="middle" font-size="12" font-weight="700" fill="#FECACA">ÇARPIŞMA</text>
+    <text x="1154" y="471" text-anchor="end" font-size="12" font-weight="600" fill="#94A3B8">collision</text>
+    <line x1="919" y1="487" x2="1154" y2="487" stroke="#1E293B" stroke-width="1" />
+    <text x="919" y="510" font-size="12.5" fill="#E2E8F0">• 1) Yakın temas / örtüşme</text>
+    <text x="919" y="534" font-size="12.5" fill="#E2E8F0">• 2) Hız çöküşü (duran araç dahil)</text>
+    <text x="919" y="558" font-size="12.5" font-weight="600" fill="#99F6E4">• 3) Lokal DIP piksel onayı ↓</text>
+    <text x="919" y="582" font-size="12.5" fill="#E2E8F0">• Gece: 6 sn geri sarma (blind_dip)</text>
+  </g>
+
+  <line x1="1036" y1="615" x2="1036" y2="635" stroke="#2DD4BF" stroke-width="2.4" marker-start="url(#arrowDip)" marker-end="url(#arrowDip)" />
+
+  <!-- HİYERARŞİK NMS -->
+  <g>
+    <rect x="56" y="638" width="406" height="160" rx="10" fill="#251C0E" stroke="#FBBF24" stroke-width="1.6" />
+    <rect x="72" y="650" width="144" height="22" rx="11" fill="#78350F" />
+    <text x="144" y="665" text-anchor="middle" font-size="12" font-weight="700" fill="#FDE68A">ÇAKIŞMA YÖNETİMİ</text>
+    <text x="72" y="694" font-size="15" font-weight="700" fill="#F8FAFC">Hiyerarşik Olay Baskılama (NMS)</text>
+
+    <rect x="72" y="707" width="84" height="26" rx="6" fill="#7F1D1D" stroke="#F87171" stroke-width="1" />
+    <text x="114" y="724" text-anchor="middle" font-size="12" font-weight="700" fill="#FECACA">Çarpışma</text>
+    <text x="165" y="725" text-anchor="middle" font-size="13" font-weight="700" fill="#94A3B8">&gt;</text>
+
+    <rect x="174" y="707" width="70" height="26" rx="6" fill="#713F12" stroke="#FACC15" stroke-width="1" />
+    <text x="209" y="724" text-anchor="middle" font-size="12" font-weight="700" fill="#FEF08A">Kıl Payı</text>
+    <text x="253" y="725" text-anchor="middle" font-size="13" font-weight="700" fill="#94A3B8">&gt;</text>
+
+    <rect x="262" y="707" width="82" height="26" rx="6" fill="#7C2D12" stroke="#FB923C" stroke-width="1" />
+    <text x="303" y="724" text-anchor="middle" font-size="12" font-weight="700" fill="#FED7AA">Ani Fren</text>
+    <text x="353" y="725" text-anchor="middle" font-size="13" font-weight="700" fill="#94A3B8">&gt;</text>
+
+    <rect x="362" y="707" width="84" height="26" rx="6" fill="#701A75" stroke="#E879F9" stroke-width="1" />
+    <text x="404" y="724" text-anchor="middle" font-size="12" font-weight="700" fill="#F5D0FE">Ters Yön</text>
+
+    <text x="72" y="758" font-size="12.5" fill="#E2E8F0">• Aynı araç &amp; pencerede tek en kritik alarm</text>
+    <text x="72" y="780" font-size="12.5" fill="#94A3B8">• Çarpışma varsa alt kıl payı / fren baskılanır</text>
+  </g>
+
+  <!-- LOKAL KLASİK DIP -->
+  <g>
+    <rect x="480" y="638" width="688" height="160" rx="10" fill="#0A2226" stroke="#2DD4BF" stroke-width="2" />
+    <rect x="496" y="650" width="234" height="22" rx="11" fill="#134E4A" />
+    <text x="613" y="665" text-anchor="middle" font-size="12" font-weight="700" fill="#99F6E4">LOKAL KLASİK DIP DOĞRULAMA</text>
+    <text x="744" y="665" font-size="12" font-weight="600" fill="#99F6E4">local_dip.py  •  Yalnızca Aday Kutuda (Yüksek FPS)</text>
+
+    <rect x="496" y="682" width="208" height="102" rx="8" fill="#111A2E" stroke="#2DD4BF" stroke-width="1.2" />
+    <text x="508" y="704" font-size="13.5" font-weight="700" fill="#F8FAFC">Farnebäck Optical Flow</text>
+    <text x="508" y="726" font-size="12" fill="#E2E8F0">• Piksel akış vektörlerinde</text>
+    <text x="508" y="745" font-size="12" fill="#E2E8F0">  ani yön dağılımı (kaos)</text>
+    <text x="508" y="768" font-size="12" fill="#94A3B8">• Ağaç/yaprak gürültüsü yok</text>
+
+    <rect x="720" y="682" width="208" height="102" rx="8" fill="#111A2E" stroke="#2DD4BF" stroke-width="1.2" />
+    <text x="732" y="704" font-size="13.5" font-weight="700" fill="#F8FAFC">Sobel &amp; OSD Kanıtı</text>
+    <text x="732" y="726" font-size="12" fill="#E2E8F0">• Sobel: kaporta kırışma</text>
+    <text x="732" y="745" font-size="12" fill="#E2E8F0">  kenar enerjisi patlaması</text>
+    <text x="732" y="768" font-size="12" fill="#94A3B8">• OSD: uzak şekil bozulması</text>
+
+    <rect x="944" y="682" width="208" height="102" rx="8" fill="#111A2E" stroke="#2DD4BF" stroke-width="1.2" />
+    <text x="956" y="704" font-size="13.5" font-weight="700" fill="#F8FAFC">6 sn Geri Sarma (Gece)</text>
+    <text x="956" y="726" font-size="12" fill="#E2E8F0">• Far körlüğünde hareketsiz</text>
+    <text x="956" y="745" font-size="12" fill="#E2E8F0">  enkazdan 6 sn geri sarar</text>
+    <text x="956" y="768" font-size="12" fill="#94A3B8">• Ham pikselde DIP tarar</text>
+  </g>
+
+  <line x1="1188" y1="603" x2="1231" y2="603" stroke="#94A3B8" stroke-width="2.4" marker-end="url(#arrowHead)" />
+
+  <!-- ALT SATIR SAĞ: KATMAN 6 -->
+  <g filter="url(#cardShadow)">
+    <rect x="1234" y="390" width="330" height="426" rx="14" fill="#1E1635" stroke="#A78BFA" stroke-width="2" />
+    <rect x="1252" y="405" width="184" height="24" rx="12" fill="#4C1D95" />
+    <text x="1344" y="421" text-anchor="middle" font-size="12" font-weight="700" fill="#DDD6FE">KATMAN 6 • ÇIKTI &amp; TEST</text>
+    <text x="1252" y="454" font-size="17" font-weight="700" fill="#F8FAFC">Görselleştirme &amp; Doğrulama</text>
+
+    <rect x="1252" y="470" width="294" height="104" rx="10" fill="#111A2E" stroke="#334155" stroke-width="1.2" />
+    <text x="1266" y="493" font-size="13.5" font-weight="700" fill="#F8FAFC">Sunum Videosu (visualizer.py)</text>
+    <text x="1266" y="516" font-size="12.5" fill="#E2E8F0">• Renkli anomali HUD &amp; hız okları</text>
+    <text x="1266" y="538" font-size="12.5" fill="#E2E8F0">• Canlı lokal Optical Flow (PiP)</text>
+    <text x="1266" y="560" font-size="12.5" fill="#E2E8F0">• Camgöbeği GT karşılaştırma şeridi</text>
+
+    <rect x="1252" y="586" width="294" height="104" rx="10" fill="#111A2E" stroke="#334155" stroke-width="1.2" />
+    <text x="1266" y="609" font-size="13.5" font-weight="700" fill="#F8FAFC">Değerlendirme (eval.py)</text>
+    <text x="1266" y="632" font-size="12.5" fill="#E2E8F0">• ±2.0s 1'e-1 zaman eşlemesi</text>
+    <text x="1266" y="654" font-size="12.5" fill="#E2E8F0">• Video DR, FAR &amp; 4 Sınıf F1</text>
+    <text x="1266" y="676" font-size="12.5" fill="#E2E8F0">• Karışıklık Matrisi, MAE, Ort. FPS</text>
+
+    <rect x="1252" y="702" width="294" height="96" rx="10" fill="#111A2E" stroke="#A78BFA" stroke-width="1.3" />
+    <text x="1266" y="725" font-size="13.5" font-weight="700" fill="#DDD6FE">Kontrol &amp; Veri Disiplini</text>
+    <text x="1266" y="748" font-size="12.5" fill="#E2E8F0">• Tek merkezi ayar: src/default.yaml</text>
+    <text x="1266" y="770" font-size="12.5" fill="#E2E8F0">• Sıfır Veri Sızıntısı (dev / test_25)</text>
+    <text x="1266" y="790" font-size="12" fill="#94A3B8">• 25 farklı kamerada sabit parametre</text>
+  </g>
+
+  <!-- ALT ÖZET ŞERİDİ -->
+  <rect x="36" y="834" width="1528" height="46" rx="10" fill="#152036" stroke="#334155" stroke-width="1.2" />
+  <text x="56" y="862" font-size="13" font-weight="700" fill="#F8FAFC">Özet Mimari Mesajı:</text>
+  <text x="206" y="862" font-size="13" fill="#E2E8F0">YOLO + ByteTrack yalnızca gözlemcidir; gürültü temizliği, perspektifsiz fizik, yol/yön çıkarımı ve çarpışma doğrulaması klasik DIP ile yapılır.</text>
+  <text x="1544" y="862" text-anchor="end" font-size="12.5" font-weight="600" fill="#94A3B8">Sakarya Üniversitesi • SWE 417</text>
+</svg>
