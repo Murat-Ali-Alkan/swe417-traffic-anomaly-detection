@@ -47,15 +47,15 @@ def _prf(tp, fp, fn):
     return {"tp": int(tp), "fp": int(fp), "fn": int(fn), "precision": round(p, 4), "recall": round(r, 4), "f1": round(f1, 4)}
 
 
-def load_ground_truth_csv(gt_csv_path):
+def load_ground_truth_csv(gt_csv_path, *, strict=False):
     """`ground_truth.csv` dosyasını okur ve `video_labels` ayırıcısını tespit eder."""
-    df = pd.read_csv(gt_csv_path)
+    df = pd.read_csv(gt_csv_path, keep_default_na=not strict)
     df.columns = [str(c).strip() for c in df.columns]
     for col in TRUTH_COLUMNS:
         if col not in df.columns:
             df[col] = ""
     sep = next((c for val in df["video_labels"].dropna().astype(str) for c in (";", "|", "+", ",") if c in val), ";")
-    out = df[TRUTH_COLUMNS].copy()
+    out = _validate_baseline_gt(df) if strict else df[TRUTH_COLUMNS].copy()
     out["video_name"] = out["video_name"].astype(str).str.strip()
     out["event_type"] = out["event_type"].apply(normalize_label)
     out["notes"] = out["notes"].fillna("").astype(str)
@@ -82,26 +82,26 @@ def build_system_truth_df(video_names, events_by_video, label_sep=";"):
         if not evs:
             rows.append({"video_name": vname, "video_labels": "normal", "event_type": "normal", "start_sec": "", "end_sec": "", "notes": "no anomaly detected"})
             continue
-        uniq = list(dict.fromkeys(normalize_label(e["event_type"]) for e in evs if normalize_label(e["event_type"]) in ANOMALY_CLASSES))
+        uniq = list(dict.fromkeys(normalize_label(e["event_type"]) for e in evs if normalize_label(e["event_type"]) in ANOMALY_CLASSES + ("anomaly",)))
         v_lbl = label_sep.join(uniq) or "normal"
         for ev in evs:
             src = f" | src={ev['details']['source']}" if ev.get("details", {}).get("source") else ""
-            note = f"peak={ev['peak_sec']:.2f}s | score={ev['score']:.2f} | IDs={ev.get('track_ids', [])} {ev.get('dominant_classes', [])}{src}"
+            note = _event_note(ev, src)
             rows.append({"video_name": vname, "video_labels": v_lbl, "event_type": normalize_label(ev["event_type"]), "start_sec": round(float(ev["start_sec"]), 2), "end_sec": round(float(ev["end_sec"]), 2), "notes": note})
     return pd.DataFrame(rows, columns=TRUTH_COLUMNS)
 
 
-def _extract_maps(df):
+def _extract_maps(df, classes=ANOMALY_CLASSES + ("anomaly",)):
     lbls, evs = {}, {}
     for r in df.itertuples(index=False):
         v = str(r.video_name).strip()
         if not v:
             continue
-        parsed = {normalize_label(p) for p in re.split(r"[;,|+]+", str(r.video_labels or "")) if p.strip()} & set(ANOMALY_CLASSES)
+        parsed = {normalize_label(p) for p in re.split(r"[;,|+]+", str(r.video_labels or "")) if p.strip()} & set(classes)
         lbls.setdefault(v, set()).update(parsed)
         elist = evs.setdefault(v, [])
         et = normalize_label(r.event_type)
-        if et in ANOMALY_CLASSES:
+        if et in classes:
             lbls[v].add(et)
             st, en = _to_float(r.start_sec), _to_float(r.end_sec)
             s = 0.0 if (st is None and en is None) else min(st if st is not None else en, en if en is not None else st)
@@ -134,8 +134,8 @@ def _fmt_evs(evs):
 # [GT vs SISTEM DEGERLENDIRME] Video DR/FAR, ±2.0s olay F1, Confusion Matrisi, MAE ve FPS
 def evaluate_predictions(gt_df, sys_df, tol_sec=2.0, perf_rows=None):
     """GT ve Sistem CSV'lerini video + olay + zaman sapması (MAE) + FPS katmanlarında değerlendirir."""
-    gt_lbls, gt_evs = _extract_maps(gt_df)
-    sys_lbls, sys_evs = _extract_maps(sys_df)
+    gt_lbls, gt_evs = _extract_maps(gt_df, ANOMALY_CLASSES)
+    sys_lbls, sys_evs = _extract_maps(sys_df, ANOMALY_CLASSES)
     videos = list(dict.fromkeys(gt_df["video_name"].astype(str).str.strip().tolist()))
     perf_map = {str(r["video_name"]): r for r in (perf_rows or [])}
 
@@ -253,23 +253,70 @@ def format_metrics_markdown(eval_result):
     return "\n".join(lines) + "\n"
 
 
-def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_root=None, dataset_tag="test_25", tol_sec=2.0, render_videos=True, target_width=1280, verbose=True):
+def _validate_baseline_gt(df):
+    """Check raw labels before permissive normalization or event matching."""
+    if df.empty:
+        raise ValueError("Ground Truth boş.")
+    allowed = set(ANOMALY_CLASSES) | {"normal", "none", "anomaly", "crash", "accident",
+                                      "nearmiss", "decel", "braking", "wrongway"}
+    errors = []
+    for line, row in enumerate(df.itertuples(index=False), 2):
+        name = str(row.video_name).strip()
+        location = f"Satır {line} ({name})"
+        if name.lower() in ("", "nan"):
+            errors.append(f"{location}: video_name eksik")
+        labels = [x.strip() for x in re.split(r"[;,|+]+", str(row.video_labels)) if x.strip()]
+        event = str(row.event_type).strip()
+        if not labels and not event:
+            errors.append(f"{location}: etiket eksik")
+        for label in labels + ([event] if event else []):
+            if label.lower().replace("-", "_").replace(" ", "_") not in allowed:
+                errors.append(f"{location}: tanınmayan etiket {label!r}")
+        if normalize_label(event) == "normal":
+            if any(normalize_label(label) != "normal" for label in labels):
+                errors.append(f"{location}: anomali için event_type eksik veya normal")
+            continue
+        start, end = str(row.start_sec).strip(), str(row.end_sec).strip()
+        if not start and not end:
+            errors.append(f"{location}: start_sec ve end_sec eksik")
+            continue
+        # As in gt_events_by_video, a single timestamp marks a point event.
+        st, en = _to_float(start or end), _to_float(end or start)
+        if st is None or en is None or not 0 <= st <= en:
+            errors.append(f"{location}: geçersiz start_sec={start!r}, end_sec={end!r}")
+    if errors:
+        raise ValueError("Geçersiz Ground Truth:\n" + "\n".join(errors))
+    return df[TRUTH_COLUMNS].copy()
+
+
+def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_root=None, dataset_tag="test_25", tol_sec=2.0, render_videos=True, target_width=1280, verbose=True, include_baselines=False):
     """Tüm test videolarını çalıştırır, MP4'leri üretir ve GT karşılaştırmasını `outputs/evaluation/` altına kaydeder."""
     root = find_project_root()
     out_root, vdir = Path(outputs_root or (root / "outputs")), Path(videos_dir)
-    gt_df, sep = load_ground_truth_csv(gt_csv_path)
+    if include_baselines and (not gt_csv_path or not Path(gt_csv_path).is_file()):
+        raise FileNotFoundError(f"Ground Truth bulunamadı: {gt_csv_path}")
+    gt_df, sep = load_ground_truth_csv(gt_csv_path, strict=include_baselines)
     gt_map = gt_events_by_video(gt_df)
     video_names = list(dict.fromkeys(gt_df["video_name"].astype(str).str.strip().tolist()))
 
+    if include_baselines:
+        missing = [name for name in video_names if not (vdir / name).is_file()]
+        if missing:
+            raise FileNotFoundError(f"Eksik videolar: {', '.join(missing)}")
     events_by_vid, perf_rows, rendered = {}, [], []
+    runs = {}
     for idx, vname in enumerate(video_names, 1):
         vp = vdir / vname
-        if not vp.is_file():
+        if not include_baselines and not vp.is_file():
             if verbose: print(f"[UYARI] ({idx}/{len(video_names)}) Video bulunamadı: {vp}")
             events_by_vid[vname] = []
             continue
         if verbose: print(f"\n[{idx}/{len(video_names)}] {vname}")
-        res = run_video_pipeline(vp, config_path=config_path, verbose=verbose)
+        if include_baselines:
+            from src.baselines import evaluate_all_baselines
+            res, runs[vname] = evaluate_all_baselines(vp, config_path)
+        else:
+            res = run_video_pipeline(vp, config_path=config_path, verbose=verbose)
         events_by_vid[vname] = res["events"]
         perf_rows.append({"video_name": vname, "fps_proc": res["fps_proc"]})
         if verbose: print(f"   -> Sistem: {_fmt_evs(res['events'])} | GT: {_fmt_evs(gt_map.get(vname, []))} ({res['fps_proc']:.1f} FPS)")
@@ -287,4 +334,137 @@ def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_ro
     eval_res["confusion_df"].to_csv(ev_dir / "confusion_matrix.csv", encoding="utf-8")
     (ev_dir / "metrics_report.md").write_text(format_metrics_markdown(eval_res), encoding="utf-8")
     charts = generate_eval_charts(eval_res, ev_dir)
-    return {"gt_df": gt_df, "sys_df": sys_df, "eval_result": eval_res, "saved_paths": charts, "rendered_videos": rendered}
+    result = {"gt_df": gt_df, "sys_df": sys_df, "eval_result": eval_res, "saved_paths": charts, "rendered_videos": rendered}
+    if include_baselines:
+        result["baselines"] = _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, ev_dir)
+        charts.update(result["baselines"]["paths"])
+    return result
+
+
+def evaluate_track_baselines(video_path, config_path=None, summarize=None):
+    """Run B2 and B3 on one raw tracking pass, with no GT or disk cache."""
+    from time import perf_counter
+    from src.detect_track import detect_and_track_video
+    from src.baselines import run_isolation_forest_baseline, run_simple_yolo_iou_baseline
+
+    start = perf_counter()
+    tracks_df = detect_and_track_video(video_path, config_path=config_path)
+    result = {"tracking_sec": perf_counter() - start}
+    for name, method in (("b2", run_isolation_forest_baseline),
+                         ("b3", run_simple_yolo_iou_baseline)):
+        start = perf_counter()
+        events = method(tracks_df)
+        result[name] = {"events": events, "elapsed_sec": perf_counter() - start}
+
+    # Compute optional diagnostics before releasing this video's raw tracks.
+    if summarize is not None:
+        result["summary"] = summarize(tracks_df)
+    return result
+
+
+def _event_note(event, source):
+    note = f"peak={event['peak_sec']:.2f}s"
+    if "score" in event:
+        note += f" | score={event['score']:.2f} | IDs={event.get('track_ids', [])} {event.get('dominant_classes', [])}"
+    return note + source
+
+
+def _common_metrics(gt_df, predictions, tol_sec):
+    """Count all anomaly classes together, with one-to-one event matching."""
+    labels, actual = _extract_maps(gt_df)
+    predicted, events = _extract_maps(predictions)
+    tp = fp = fn = tn = matched = missed = extra = 0
+    for video, truth in labels.items():
+        positive = bool(predicted.get(video, set()))
+        tp += bool(truth) and positive
+        fp += not truth and positive
+        fn += bool(truth) and not positive
+        tn += not truth and not positive
+        truth_events = actual.get(video, [])
+        pred_events = events.get(video, [])
+        pairs, _, _ = _match_events(truth_events, pred_events, tol_sec, same_class=False)
+        matched += len(pairs)
+        missed += len(truth_events) - len(pairs)
+        extra += len(pred_events) - len(pairs)
+    scores = _prf(tp, fp, fn)
+    return dict(video_dr=scores["recall"], video_precision=scores["precision"],
+                video_f1=scores["f1"], video_far=round(fp / (fp + tn), 4) if fp + tn else None,
+                event_f1_any_class=_prf(matched, extra, missed)["f1"])
+
+
+def _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, folder):
+    methods = {
+        "b1": ("MOG2 + Blob (Zivkovic 2004)", "Classical DIP"),
+        "b2": ("Isolation Forest (Liu 2008)", "Unsupervised ML"),
+        "b3": ("Simple YOLO+IoU (Ijjina 2019)", "Detection + rules"),
+        "ours": ("Proposed System (Ours)", "Hybrid"),
+    }
+    common, multiclass, paths = [], [], {}
+    for key, (name, paradigm) in methods.items():
+        if key == "ours":
+            predictions = sys_df
+            fps = eval_res["summary"]["runtime"]["avg_fps"]
+        else:
+            events = {v: run[key]["events"] for v, run in runs.items()}
+            predictions = build_system_truth_df(list(runs), events, label_sep=sep)
+            paths[key] = folder / f"system_truth_{key}.csv"
+            predictions.to_csv(paths[key], index=False, encoding="utf-8")
+            fps = round(float(np.mean([run[key]["fps_proc"] for run in runs.values()])), 2)
+        metrics = _common_metrics(gt_df, predictions, tol_sec)
+        common.append(dict(method=name, paradigm=paradigm, **metrics, avg_fps=fps))
+
+        if key in ("b3", "ours"):
+            # evaluate_predictions uses same_class=True for the per-class counts.
+            result = eval_res if key == "ours" else evaluate_predictions(gt_df, predictions, tol_sec)
+            f1 = result["class_metrics_df"].set_index("event_type")["f1"]
+            row = {"method": name, **{c: f1[c] for c in ANOMALY_CLASSES}}
+            row["Micro F1"] = f1["OVERALL (Micro)"]
+            row["Macro F1"] = f1["OVERALL (Macro)"]
+            multiclass.append(row)
+
+    table1, table2 = pd.DataFrame(common), pd.DataFrame(multiclass)
+    paths.update(table1=folder / "baseline_table1_common.csv",
+                 table2=folder / "baseline_table2_multiclass.csv",
+                 report=folder / "baseline_comparison.md",
+                 chart=folder / "baseline_comparison_chart.png")
+    table1.to_csv(paths["table1"], index=False)
+    table2.to_csv(paths["table2"], index=False)
+    _write_comparison(table1, table2, paths, tol_sec)
+    return {"table1": table1, "table2": table2, "paths": paths}
+
+
+def _write_comparison(table1, table2, paths, tol_sec):
+    lines = ["# Literatür karşılaştırması", "",
+             f"Olay eşleştirme toleransı ±{tol_sec:g} sn. FPS video başına hızların ortalamasıdır.",
+             "Takip kullanan her yönteme ortak tespit ve takip süresi dahildir. Render ve raporlama hariçtir."]
+    for title, table in [("Tablo 1 — Sınıftan bağımsız sonuçlar", table1),
+                         ("Tablo 2 — Sınıf bazında olay F1", table2)]:
+        lines.extend(["", "## " + title, "", "| " + " | ".join(table.columns) + " |",
+                      "|" + "---|" * len(table.columns)])
+        for row in table.itertuples(index=False, name=None):
+            lines.append("| " + " | ".join("—" if pd.isna(x) else str(x) for x in row) + " |")
+    lines.extend(["", "Macro F1 yalnızca gerçek olay bulunan sınıfları kapsar.",
+                  "", "**Yöntem notu** — Isolation Forest araç seviyesinde tahmin yapar ve "
+                  "olay aralığı olarak aracın tüm iz süresini kullanır. Bu geniş aralık, "
+                  "gerçek olayla zaman çakışması olasılığını artırarak zaman eşleşmeli F1 "
+                  "skorunu avantajlı etkileyebilir.",
+                  "", "![Yöntem karşılaştırması](baseline_comparison_chart.png)"])
+    paths["report"].write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    fig, ax = plt.subplots(figsize=(11, 5), dpi=220)
+    x = np.arange(len(table1))
+    for offset, col, label, color in [(-.24, "video_dr", "Video DR", "#2563EB"),
+                                      (0, "video_far", "Video FAR (düşük daha iyi)", "#D97706"),
+                                      (.24, "event_f1_any_class", "Zaman eşleşmeli anomali F1", "#047857")]:
+        values = pd.to_numeric(table1[col], errors="coerce")
+        bars = ax.bar(x + offset, values, .24, label=label, color=color)
+        ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=8)
+    ax.set_xticks(x, [name.split(" (")[0] for name in table1.method])
+    ax.set_ylim(0, 1.18)
+    ax.set_title(f"Video ve olay düzeyinde karşılaştırma (±{tol_sec:g} sn)")
+    ax.legend(ncol=3, loc="upper center", frameon=False)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", alpha=.2)
+    fig.tight_layout()
+    fig.savefig(paths["chart"])
+    plt.close(fig)

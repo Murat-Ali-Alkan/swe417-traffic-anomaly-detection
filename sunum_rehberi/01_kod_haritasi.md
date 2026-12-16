@@ -30,20 +30,28 @@
 | **Videodaki anomali `score` (0–1) puanı nereden geliyor?** | Kural tabanlı şiddet puanı (ivme/hız kaybı, TTC/CPA, DIP darbe şiddeti ağırlıklı toplamı) | [`src/anomalies.py#L91`](../src/anomalies.py#L91) · [`#L162`](../src/anomalies.py#L162) · [`#L413`](../src/anomalies.py#L413) · [`#L419`](../src/anomalies.py#L419) | `score =` |
 | **Videodaki sağ alt canlı Farnebäck kutusu nerede?** | Aktif `collision`/`near_miss` anında canlı `COLORMAP_TURBO` akış ısı haritası | [`src/visualizer.py#L90`](../src/visualizer.py#L90) | `[CANLI OPTICAL FLOW PIP]` |
 | **Test seti skorlaması (GT vs Sistem) nerede?** | Birebir 6 sütunlu `system_truth.csv`, `±2.0s` eşleşme, F1/FAR, Confusion, MAE/FPS | [`src/eval.py#L134`](../src/eval.py#L134) | `[GT vs SISTEM DEGERLENDIRME]` |
+| **YOLO olmadan hareketi nasıl ölçüyoruz?** | MOG2 ön plan maskesi, blob merkezlerini eşleştirme ve ani alan veya konum değişimi | [İşaretçi](../src/baselines.py#L8) · [MOG2 akışı](../src/baselines.py#L53) | `# [BASELINE: MOG2 + BLOB]` |
+| **Etiketsiz araç izlerinde aykırılığı nasıl buluyoruz?** | Isolation Forest her videoda hız, hız kaybı, yön ve kutu alanını kullanır | [İşaretçi](../src/baselines.py#L129) · [Araç özellikleri ve model](../src/baselines.py#L130) | `# [BASELINE: ISOLATION FOREST]` |
+| **Basit YOLO kuralları dört sınıfı nasıl ayırıyor?** | IoU, merkez mesafesi, ham hız kaybı, ters yönde en az 2 px hareket ve kalıcılık kontrolü | [İşaretçi](../src/baselines.py#L200) · [Dört kural](../src/baselines.py#L201) | `# [BASELINE: SIMPLE YOLO + IOU]` |
+| **Tek takip geçişini hangi yöntemler paylaşıyor?** | Sistemimiz, Isolation Forest ve Basit YOLO + IoU aynı ham izleri kullanır. MOG2 ayrı çalışır. | [Ortak izler](../src/eval.py#L344) · [Yöntemler ve süreler](../src/baselines.py#L298) | `evaluate_track_baselines` · `evaluate_all_baselines` |
+| **Genel anomali ile dört sınıflı tahminleri nasıl kıyaslıyoruz?** | Tablo 1 dört yöntemi sınıftan bağımsız eşleştirir. Tablo 2 yalnızca Basit YOLO + IoU ve sistemimiz için aynı sınıfı şart koşar. | [Tablo 1 eşleşmesi](../src/eval.py#L383) · [Tablo 2 eşleşmesi](../src/eval.py#L159) | `_match_events` · `same_class` |
+| **Kıyaslama tabloları ve grafik nerede üretiliyor?** | Adım 3'te açılan değerlendirme CSV tablolarını, Markdown raporunu ve PNG grafiğini kaydeder. | [Değerlendirme](../src/eval.py#L292) · [Tablolar](../src/eval.py#L393) · [Rapor ve grafik](../src/eval.py#L434) | `include_baselines` · `_compare_methods` · `_write_comparison` |
+| **Dört yöntemi aynı karede nasıl gösteriyoruz?** | Tek takip geçişi, senkron 2×2 MP4 ve ortak zaman çizelgesi | [İşaretçi](../src/baseline_viz.py#L13) · [Video üretimi](../src/baseline_viz.py#L80) | `# [BASELINE: 4-WAY VISUALIZER]` |
 
 ---
 
 ## 2. Canlı Demo Akışı (30 Saniyelik Kontrol Listesi)
 
 1. **Genel Sonuçları Göster (1 saniye):** [`demo_test25.ipynb`](../demo_test25.ipynb) → **Adım 1** ve **Adım 4**'ü çalıştır (tüm 25 videonun GT vs Sistem tablosu, F1/FAR özeti, Confusion Matrisi ve 2 PNG grafik anında gelir).
-2. **Hazır Çıktı Videosu Aç:** `outputs/videos/test_25/` veya `outputs/videos/dev/` altından çarpışma / near-miss / ters yön / ani yavaşlama örnek MP4'lerini oynat.
-3. **Hoca "Canlı Çalıştır" Derse (5–15 saniye):** [`demo_dev.ipynb`](../demo_dev.ipynb) veya [`demo_test25.ipynb`](../demo_test25.ipynb) → **Adım 2**'de tek bir video adı yazıp çalıştır.
-4. **Hoca "Kodunu Göster" Derse (1 saniye):** Bu sayfadaki tablodan ilgili linke tıkla!
+2. **Literatür kıyaslamasını göster:** Aynı defterde **Adım 5**'i çalıştır. Adım 3'te `BASELINE_KIYASLA = True` ile kaydedilen rapor, iki tablo ve grafik açılır. Adım 5 model çalıştırmaz.
+3. **Hazır Çıktı Videosu Aç:** `outputs/videos/test_25/` veya `outputs/videos/dev/` altından çarpışma / near-miss / ters yön / ani yavaşlama örnek MP4'lerini oynat.
+4. **Hoca "Canlı Çalıştır" Derse (5–15 saniye):** [`demo_dev.ipynb`](../demo_dev.ipynb) veya [`demo_test25.ipynb`](../demo_test25.ipynb) → **Adım 2**'de tek bir video adı yazıp çalıştır.
+5. **Hoca "Kodunu Göster" Derse (1 saniye):** Bu sayfadaki tablodan ilgili linke tıkla!
 
 ---
 
 ## 3. Diğer Sunum Rehberleri
 - **[00_hap_bilgiler.md](00_hap_bilgiler.md)** — Tek satırda *"Ne için ne kullandık?"* (tüm `src/` modüllerinin ezber/flashcard özeti).
 - **[02_algoritma_anlatimi.md](02_algoritma_anlatimi.md)** — Sıfırdan başlayanlar için günlük hayat benzetmeleri ve Mermaid şemalarıyla tüm katmanların sade anlatımı.
-- **[03_hoca_soru_cevap.md](03_hoca_soru_cevap.md)** — Hocanın sorabileceği 15 zorlayıcı soru ve hazır net savunma cevapları.
+- **[03_hoca_soru_cevap.md](03_hoca_soru_cevap.md)** — Hocanın sorabileceği 16 zorlayıcı soru ve hazır net savunma cevapları.
 - **[04_ogrenme_kocu_agent.md](04_ogrenme_kocu_agent.md)** — Ekip ve AI agent'lar için 3 modlu etkileşimli öğrenme koçu (`local-deneme/` Mini-Lab, Kod Turu, Hoca Provası).
