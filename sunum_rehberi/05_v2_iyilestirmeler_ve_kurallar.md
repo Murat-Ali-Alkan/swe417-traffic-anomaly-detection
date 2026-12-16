@@ -66,7 +66,7 @@ Aşağıdaki `data/dev/` klipleri teşhisle dedektör/kamera veya eşik dışı 
   2. Bu adaylar [`src/local_dip.py#L87`](../src/local_dip.py#L87) içindeki mevcut **tek-geçişli `specs` listesine** eklenir; video fazladan okunmadan darbe anında `Farnebäck` + `Sobel` hesaplanır.
   3. Güçlü piksel darbesi (`of_delta >= 5.0`, `grad_delta >= 5.0`, `of_chaos >= 0.45`) veya sert şekil bozulması + savrulma (OSD) doğrulanırsa `collision` (`source="single_vehicle"`) üretilir ve NMS ile varsa çiftli olayla birleştirilir.
 - **Kodda nerede?**
-  [`src/anomalies.py#L328`](../src/anomalies.py#L328) (`_find_single_vehicle_candidates`) · [`src/anomalies.py#L422`](../src/anomalies.py#L422) (`detect_pairwise_anomalies` içi karar) · [`src/local_dip.py#L87`](../src/local_dip.py#L87) (`run_local_dip_checks`) · [`src/default.yaml#L131`](../src/default.yaml#L131)
+  [`src/anomalies.py#L330`](../src/anomalies.py#L330) (`_find_single_vehicle_candidates`) · [`src/anomalies.py#L424`](../src/anomalies.py#L424) (`detect_pairwise_anomalies` içi karar) · [`src/local_dip.py#L87`](../src/local_dip.py#L87) (`run_local_dip_checks`) · [`src/default.yaml#L132`](../src/default.yaml#L132)
 - **Silsek ne bozulur & Hoca sorarsa 30 sn cevap?**
   Silinirse `dev_19_collision_sep4_single.mp4` gibi tek araçlı kazalar ve ikinci aracın takip edilemediği T-bone çarpışmaları (`dev_11`) kaçar (`collision` Recall `%50 → %30` düşer). *30 sn cevap:* *"İkinci araç olmadan da çarpışmayı yakalamak için, hızlı gelip yol ortasında aniden sıfıra çöken tek araçları aynı tek-geçişli Farnebäck + Sobel darbe kontrolüne sokuyoruz; sıradan bir sert frende piksel kaosu düşükken bariyer/direk darbesinde akış ve kenar enerjisi patlıyor."*
 
@@ -78,7 +78,7 @@ Aşağıdaki `data/dev/` klipleri teşhisle dedektör/kamera veya eşik dışı 
   2. Her `sudden_decel` olayının zaman penceresi (`±1.80s`), üst sınıf olaylarıyla (`suppress_by_classes: ["collision"]`) karşılaştırılır.
   3. Aynı `track_id` paylaşılıyorsa veya olay kutuları belirgin örtüşüyorsa (`IoU >= 0.15`), `sudden_decel` alarmı bastırılır *(kaza dışı bağımsız frenler ve `near_miss + sudden_decel` ikilileri korunur)*.
 - **Kodda nerede?**
-  [`src/anomalies.py#L441`](../src/anomalies.py#L441) (`_suppress_cross_class_decel`) · [`src/anomalies.py#L466`](../src/anomalies.py#L466) (`detect_all_anomalies`) · [`src/default.yaml#L144`](../src/default.yaml#L144)
+  [`src/anomalies.py#L443`](../src/anomalies.py#L443) (`_suppress_cross_class_decel`) · [`src/anomalies.py#L468`](../src/anomalies.py#L468) (`detect_all_anomalies`) · [`src/default.yaml#L145`](../src/default.yaml#L145)
 - **Silsek ne bozulur & Hoca sorarsa 30 sn cevap?**
   Silinirse çarpışma anında duran araçlar fazladan `sudden_decel` FP'si üretir ve `sudden_decel` Precision düşer. *30 sn cevap:* *"Hiyerarşik bir olay önceliğimiz var: bir araç aynı saniyede çarpışma yaşıyorsa hızının sıfırlanması ayrı bir ani fren olayı değil, çarpışmanın doğal sonucudur. Bu yüzden zaman ve kimlik/kutu örtüşmesiyle kaza anındaki ikincil fren alarmını bastırıyoruz."*
 
@@ -88,7 +88,7 @@ Aşağıdaki `data/dev/` klipleri teşhisle dedektör/kamera veya eşik dışı 
 
 ### Yeni `src/default.yaml` Anahtarları
 - `anomalies.sudden_decel`: `accel_thresh: -1.80`, `min_rel_speed_drop: 0.36`, `min_duration_sec: 0.25`, `require_in_roi` (`true`), `group_decel_window_sec` (`1.00`), `group_decel_accel_thresh` (`-0.75`), `group_decel_min_count` (`3`), `group_decel_cos_thresh` (`0.30`).
-- `anomalies.collision`: `min_duration_sec` (`0.20`), `contact_iomin_min_iou` (`0.20`) ve hız çöküşünde `AND` birleşimi ([`src/anomalies.py#L296`](../src/anomalies.py#L296), [`src/anomalies.py#L407`](../src/anomalies.py#L407)).
+- `anomalies.collision`: `min_duration_sec` (`0.20`), `contact_iomin_min_iou` (`0.20`), `post_collapse_require_both` (`true` → v2.1 `AND`, `src/v1.yaml` içinde `false` → v1 `OR`) ([`src/anomalies.py#L298`](../src/anomalies.py#L298), [`src/anomalies.py#L409`](../src/anomalies.py#L409), [`src/default.yaml#L108`](../src/default.yaml#L108)).
 - `anomalies.near_miss`: `min_duration_sec` (`0.25`) + kalibre edilen eşikler (`ttc_thresh: 1.05`, `cpa_dist_bl: 0.25`, `max_iou: 0.30`, `evasive_lat_thresh: 2.60`, `evasive_turn_deg: 40.0`, `merge_gap_sec: 3.50`).
 - `anomalies.single_vehicle_collision`: `enabled`, `min_scale_px`, `min_duration_sec`, `min_pre_speed`, `post_stop_speed`, `post_collapse_ratio`, `min_accel_thresh`, `osd_scale_thresh`, `osd_aspect_thresh`, `dip_of_delta_thresh`, `dip_grad_delta_thresh`, `dip_chaos_thresh`.
 - `anomalies.cross_class_suppression`: `enabled`, `suppress_window_sec`, `suppress_iou_thresh`, `suppress_by_classes`.

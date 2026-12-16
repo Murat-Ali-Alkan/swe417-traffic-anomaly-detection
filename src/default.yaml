@@ -105,6 +105,7 @@ anomalies:
     min_pre_speed_fast: 0.60       # Hızlı/çarpan aracın çarpışma öncesi minimum hızı (bl/s)
     post_stop_speed: 0.40          # Olay sonrası hızlı araç hız çöküşü tavanı (bl/s)
     post_collapse_ratio: 0.30      # v2.1: Ve hızlı araç hızının <= %30'una düşmesi (AND ile gerçek duruş)
+    post_collapse_require_both: true  # v2.1: true -> AND (gerçek duruş), false -> v1 OR davranışı
     edge_loss_margin_px: 40.0      # Kenardan normal çıkışı iz kaybı sanmamak için marj (px)
     osd_scale_thresh: 0.25         # v2: Trend-artığı kutu ölçeği bozulma eşiği
     osd_aspect_thresh: 0.32        # v2: Trend-artığı en-boy oranı bozulma eşiği

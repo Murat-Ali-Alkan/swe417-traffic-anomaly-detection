@@ -293,7 +293,9 @@ def _measure_pair_behavior_and_osd(roi_df, candidates, frame_size, nm_cfg, col_c
                     osd_asp = max(osd_asp, float(np.max(np.abs(np.log(np.maximum(1e-3, asp[win] / np.maximum(1e-3, asp_sm[win])))))))
 
         fi = 0 if pre_vs[0] >= pre_vs[1] else 1
-        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and post_vs[fi] <= col_cfg["post_stop_speed"] and pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"])
+        stop_ok = post_vs[fi] <= col_cfg["post_stop_speed"]
+        ratio_ok = pre_vs[fi] >= col_cfg["min_pre_speed_fast"] and (post_vs[fi] / pre_vs[fi]) <= col_cfg["post_collapse_ratio"]
+        fast_collapsed = lost_f[fi] or (post_vs[fi] >= 0.0 and ((stop_ok and ratio_ok) if col_cfg.get("post_collapse_require_both", True) else (stop_ok or ratio_ok)))
         c.update({"pre_v": pre_vs, "fast_collapsed": fast_collapsed, "any_evasive": any(evasive_f), "fast_evasive": evasive_f[fi], "min_accel": round(min_acc, 2), "max_drop": round(max_drop, 2), "max_turn_deg": round(max_turn, 1), "osd_sc": round(osd_sc, 3), "osd_asp": round(osd_asp, 3)})
 
 

@@ -299,6 +299,11 @@ def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_ro
     gt_map = gt_events_by_video(gt_df)
     video_names = list(dict.fromkeys(gt_df["video_name"].astype(str).str.strip().tolist()))
 
+    v1_yaml, v2_yaml = root / "src" / "v1.yaml", root / "src" / "default.yaml"
+    cfg_resolved = Path(config_path).resolve() if config_path else v2_yaml.resolve()
+    active_is_v1 = v1_yaml.is_file() and cfg_resolved == v1_yaml.resolve()
+    alt_cfg = (v2_yaml if active_is_v1 else v1_yaml) if (include_baselines and v1_yaml.is_file()) else None
+
     if include_baselines:
         missing = [name for name in video_names if not (vdir / name).is_file()]
         if missing:
@@ -314,7 +319,7 @@ def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_ro
         if verbose: print(f"\n[{idx}/{len(video_names)}] {vname}")
         if include_baselines:
             from src.baselines import evaluate_all_baselines
-            res, runs[vname] = evaluate_all_baselines(vp, config_path)
+            res, runs[vname] = evaluate_all_baselines(vp, config_path, alt_config_path=alt_cfg)
         else:
             res = run_video_pipeline(vp, config_path=config_path, verbose=verbose)
         events_by_vid[vname] = res["events"]
@@ -336,7 +341,7 @@ def run_dataset_evaluation(videos_dir, gt_csv_path, config_path=None, outputs_ro
     charts = generate_eval_charts(eval_res, ev_dir)
     result = {"gt_df": gt_df, "sys_df": sys_df, "eval_result": eval_res, "saved_paths": charts, "rendered_videos": rendered}
     if include_baselines:
-        result["baselines"] = _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, ev_dir)
+        result["baselines"] = _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, ev_dir, active_is_v1=active_is_v1)
         charts.update(result["baselines"]["paths"])
     return result
 
@@ -389,31 +394,105 @@ def _common_metrics(gt_df, predictions, tol_sec):
     scores = _prf(tp, fp, fn)
     return dict(video_dr=scores["recall"], video_precision=scores["precision"],
                 video_f1=scores["f1"], video_far=round(fp / (fp + tn), 4) if fp + tn else None,
-                event_f1_any_class=_prf(matched, extra, missed)["f1"])
+                event_f1_any_class=_prf(matched, extra, missed)["f1"],
+                gt_total=int(matched + missed), detected_total=int(matched + extra),
+                tp_matched=int(matched), fp_extra=int(extra), fn_missed=int(missed))
 
 
-def _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, folder):
-    methods = {
-        "b1": ("MOG2 + Blob (Zivkovic 2004)", "Classical DIP"),
-        "b2": ("Isolation Forest (Liu 2008)", "Unsupervised ML"),
-        "b3": ("Simple YOLO+IoU (Ijjina 2019)", "Detection + rules"),
-        "ours": ("Proposed System (Ours)", "Hybrid"),
-    }
-    common, multiclass, paths = [], [], {}
-    for key, (name, paradigm) in methods.items():
+# [SUNUM SAYIM TABLOSU & GRAFIGI] Her yöntem için GT vs Tespit (TP + FP / FN) özeti ve grafiği
+def _build_count_outputs(gt_df, pred_by_method, count_rows, folder, tol_sec):
+    """Toplam ve video-bazlı anomali sayım CSV'leri ile GT çizgili yığılı çubuk grafiğini üretir."""
+    labels, actual = _extract_maps(gt_df)
+    videos = list(dict.fromkeys(gt_df["video_name"].astype(str).str.strip().tolist()))
+    ev_maps = {short: _extract_maps(df)[1] for short, df in pred_by_method}
+
+    per_video = []
+    for v in videos:
+        row = {
+            "video_name": v,
+            "gt_labels": ";".join(sorted(labels.get(v, set()))) or "normal",
+            "gt_count": len(actual.get(v, [])),
+        }
+        for short, _df in pred_by_method:
+            row[short] = len(ev_maps[short].get(v, []))
+        per_video.append(row)
+
+    summary_df = pd.DataFrame(count_rows)
+    per_video_df = pd.DataFrame(per_video)
+    p_sum = folder / "anomaly_counts_summary.csv"
+    p_vid = folder / "anomaly_counts_per_video.csv"
+    p_png = folder / "anomaly_counts_chart.png"
+    summary_df.to_csv(p_sum, index=False, encoding="utf-8")
+    per_video_df.to_csv(p_vid, index=False, encoding="utf-8")
+
+    gt_total = int(summary_df["gt_total"].iloc[0]) if not summary_df.empty else 0
+    x = np.arange(len(summary_df))
+    tp_vals = summary_df["tp_matched"].to_numpy(int)
+    fp_vals = summary_df["fp_extra"].to_numpy(int)
+    tot_vals = summary_df["detected_total"].to_numpy(int)
+
+    fig, ax = plt.subplots(figsize=(11, 5.2), dpi=220)
+    ax.bar(x, tp_vals, 0.52, label="Doğru Eşleşen (TP)", color="#047857")
+    ax.bar(x, fp_vals, 0.52, bottom=tp_vals, label="Fazla Alarm (FP)", color="#EA580C")
+    ax.axhline(gt_total, color="#2563EB", linestyle="--", linewidth=2.2, label=f"Gerçek Anomali Sayısı (GT = {gt_total})")
+    ymax = max(1, gt_total, int(tot_vals.max()) if len(tot_vals) else 1)
+    for xi, tot, tp_v, fp_v in zip(x, tot_vals, tp_vals, fp_vals):
+        ax.text(xi, tot + ymax * 0.02, f"{tot}\n(TP:{tp_v} / FP:{fp_v})", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+    ax.set_xticks(x, [m.split(" (")[0] for m in summary_df["method"]], fontweight="bold")
+    ax.set_ylim(0, ymax * 1.26)
+    ax.set_ylabel("Anomali Olay Sayısı", fontweight="bold")
+    ax.set_title(f"Anomali Sayısı Karşılaştırması: Tespit Edilen vs Gerçek (GT = {gt_total}, ±{tol_sec:g} sn)", fontweight="bold", pad=28)
+    ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.01), frameon=False)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", linestyle="--", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(p_png)
+    plt.close(fig)
+    return summary_df, per_video_df, {"counts_summary": p_sum, "counts_per_video": p_vid, "counts_chart": p_png}
+
+
+def _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, folder, active_is_v1=False):
+    has_alt = bool(runs) and all("alt" in run for run in runs.values())
+    specs = [
+        ("b1", "MOG2 + Blob (Zivkovic 2004)", "MOG2 + Blob", "Classical DIP", False),
+        ("b2", "Isolation Forest (Liu 2008)", "Isolation Forest", "Unsupervised ML", False),
+        ("b3", "Simple YOLO+IoU (Ijjina 2019)", "Simple YOLO+IoU", "Detection + rules", True),
+    ]
+    if has_alt:
+        v1_key, v2_key = ("ours", "alt") if active_is_v1 else ("alt", "ours")
+        specs.append((v1_key, "Proposed System v1 (6-clip dev)", "Proposed v1", "Hybrid (v1)", True))
+        specs.append((v2_key, "Proposed System v2 (25-clip dev)", "Proposed v2", "Hybrid (v2)", True))
+    else:
+        lbl = "Proposed System v1" if active_is_v1 else "Proposed System (Ours)"
+        specs.append(("ours", lbl, "Proposed", "Hybrid", True))
+
+    common, multiclass, count_rows, pred_by_method, paths = [], [], [], [], {}
+    for key, name, short, paradigm, is_multiclass in specs:
         if key == "ours":
             predictions = sys_df
             fps = eval_res["summary"]["runtime"]["avg_fps"]
         else:
             events = {v: run[key]["events"] for v, run in runs.items()}
             predictions = build_system_truth_df(list(runs), events, label_sep=sep)
-            paths[key] = folder / f"system_truth_{key}.csv"
-            predictions.to_csv(paths[key], index=False, encoding="utf-8")
+            file_tag = ("v2" if active_is_v1 else "v1") if key == "alt" else key
+            paths[file_tag] = folder / f"system_truth_{file_tag}.csv"
+            predictions.to_csv(paths[file_tag], index=False, encoding="utf-8")
             fps = round(float(np.mean([run[key]["fps_proc"] for run in runs.values()])), 2)
-        metrics = _common_metrics(gt_df, predictions, tol_sec)
-        common.append(dict(method=name, paradigm=paradigm, **metrics, avg_fps=fps))
 
-        if key in ("b3", "ours"):
+        metrics = _common_metrics(gt_df, predictions, tol_sec)
+        common.append(dict(
+            method=name, paradigm=paradigm,
+            video_dr=metrics["video_dr"], video_precision=metrics["video_precision"],
+            video_f1=metrics["video_f1"], video_far=metrics["video_far"],
+            event_f1_any_class=metrics["event_f1_any_class"], avg_fps=fps,
+        ))
+        count_rows.append(dict(
+            method=name, gt_total=metrics["gt_total"], detected_total=metrics["detected_total"],
+            tp_matched=metrics["tp_matched"], fp_extra=metrics["fp_extra"], fn_missed=metrics["fn_missed"],
+        ))
+        pred_by_method.append((short, predictions))
+
+        if is_multiclass:
             # evaluate_predictions uses same_class=True for the per-class counts.
             result = eval_res if key == "ours" else evaluate_predictions(gt_df, predictions, tol_sec)
             f1 = result["class_metrics_df"].set_index("event_type")["f1"]
@@ -423,22 +502,25 @@ def _compare_methods(gt_df, sys_df, eval_res, runs, sep, tol_sec, folder):
             multiclass.append(row)
 
     table1, table2 = pd.DataFrame(common), pd.DataFrame(multiclass)
+    counts_sum, counts_vid, count_paths = _build_count_outputs(gt_df, pred_by_method, count_rows, folder, tol_sec)
     paths.update(table1=folder / "baseline_table1_common.csv",
                  table2=folder / "baseline_table2_multiclass.csv",
                  report=folder / "baseline_comparison.md",
-                 chart=folder / "baseline_comparison_chart.png")
+                 chart=folder / "baseline_comparison_chart.png",
+                 **count_paths)
     table1.to_csv(paths["table1"], index=False)
     table2.to_csv(paths["table2"], index=False)
-    _write_comparison(table1, table2, paths, tol_sec)
-    return {"table1": table1, "table2": table2, "paths": paths}
+    _write_comparison(table1, table2, counts_sum, paths, tol_sec)
+    return {"table1": table1, "table2": table2, "counts_summary": counts_sum, "counts_per_video": counts_vid, "paths": paths}
 
 
-def _write_comparison(table1, table2, paths, tol_sec):
-    lines = ["# Literatür karşılaştırması", "",
+def _write_comparison(table1, table2, counts_sum, paths, tol_sec):
+    lines = ["# Literatür ve Sürüm Karşılaştırması (3 Baseline + v1 + v2)", "",
              f"Olay eşleştirme toleransı ±{tol_sec:g} sn. FPS video başına hızların ortalamasıdır.",
              "Takip kullanan her yönteme ortak tespit ve takip süresi dahildir. Render ve raporlama hariçtir."]
     for title, table in [("Tablo 1 — Sınıftan bağımsız sonuçlar", table1),
-                         ("Tablo 2 — Sınıf bazında olay F1", table2)]:
+                         ("Tablo 2 — Sınıf bazında olay F1", table2),
+                         ("Tablo 3 — Anomali Sayısı Özeti (Gerçek GT vs Tespit Edilen)", counts_sum)]:
         lines.extend(["", "## " + title, "", "| " + " | ".join(table.columns) + " |",
                       "|" + "---|" * len(table.columns)])
         for row in table.itertuples(index=False, name=None):
@@ -448,10 +530,11 @@ def _write_comparison(table1, table2, paths, tol_sec):
                   "olay aralığı olarak aracın tüm iz süresini kullanır. Bu geniş aralık, "
                   "gerçek olayla zaman çakışması olasılığını artırarak zaman eşleşmeli F1 "
                   "skorunu avantajlı etkileyebilir.",
-                  "", "![Yöntem karşılaştırması](baseline_comparison_chart.png)"])
+                  "", "![Yöntem karşılaştırması](baseline_comparison_chart.png)",
+                  "", "![Anomali sayısı karşılaştırması](anomaly_counts_chart.png)"])
     paths["report"].write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    fig, ax = plt.subplots(figsize=(11, 5), dpi=220)
+    fig, ax = plt.subplots(figsize=(12, 5.2), dpi=220)
     x = np.arange(len(table1))
     for offset, col, label, color in [(-.24, "video_dr", "Video DR", "#2563EB"),
                                       (0, "video_far", "Video FAR (düşük daha iyi)", "#D97706"),

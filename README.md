@@ -57,7 +57,8 @@ Projeyi ilk kez açan ekip arkadaşları veya canlı sunum sırasındaki sorular
 ```text
 Proje/Codes/
 ├── src/                        # Final çalışan pipeline kodları (~1.500 satır, ders-seviyesinde sade)
-│   ├── default.yaml            # Tüm model, tracker, kinematik, ROI ve anomali eşikleri (tek kaynak)
+│   ├── default.yaml            # Varsayılan v2.1 konfigürasyonu (tüm model, tracker, ROI ve anomali eşikleri)
+│   ├── v1.yaml                 # Birebir v1.0 (6 kliplik ilk dev) profili (`config_path="src/v1.yaml"`)
 │   ├── preprocess.py           # Katman 0: YAML okuyucu ve donmuş kare filtresi (cv2.absdiff)
 │   ├── detect_track.py         # Katman 1–2: YOLO26m (@960) + ByteTrack (agnostic_nms)
 │   ├── kinematics.py           # Katman 3: Zemin noktası, Medyan + Savitzky-Golay hız/ivme (bl/s)
@@ -101,15 +102,16 @@ python development/scripts/download_test25_videos.py
 ```
 
 ### 3) İnteraktif Sunum Defterlerini Çalıştır
-- **[demo_dev.ipynb](demo_dev.ipynb):** 6 geliştirme videosunu tek tek veya topluca çalıştırıp `outputs/videos/dev/` altına sunum MP4'leri üretir.
-- **[demo_baselines.ipynb](demo_baselines.ipynb)** — Adım 1'de varsayılan `dev` ayarını kullanın. Adım 2 tek videoyu ve olay sayılarını gösterir. Adım 3 seçili videoları sırayla işler. H.264 çıktısı için PyAV gerekir (`pip install av`).
-  - Her video için `outputs/videos/baselines/<video_stem>_4way.mp4` üretilir. Üst sırada MOG2 ve Isolation Forest, alt sırada Basit YOLO + IoU ve kendi sistemimiz aynı kareyi gösterir. Üç yöntem tek YOLO26m + ByteTrack geçişini paylaşır.
-  - Alt şeritte ortak zaman ve varsa camgöbeği Ground Truth aralıkları görünür. Olay sayıları başarı ölçüsü değildir. `test_25` yalnızca final sunumu ve doğrulama içindir.
+- **[demo_dev.ipynb](demo_dev.ipynb):** `PROFIL = "v2" / "v1"` seçicisiyle 25 geliştirme videosunu tek tek, topluca veya `ground_truth.csv` üzerinde değerlendirir.
+- **[demo_baselines.ipynb](demo_baselines.ipynb)** — Adım 1'de `VERI_SETI` (`"test_25"` veya `"dev"`) ve `PROFIL` (`"v2"` veya `"v1"`) seçin. Adım 2 tek videoyu, Adım 3 seçili tüm videoları işler. H.264 çıktısı için PyAV gerekir (`pip install av`).
+  - Her video için `outputs/videos/baselines_<PROFIL>/<video_stem>_4way.mp4` üretilir. Üst sırada MOG2 ve Isolation Forest, alt sırada Basit YOLO + IoU ve seçilen sistem profili (`v2` veya `v1`) aynı kareyi gösterir; üç yöntem tek YOLO26m + ByteTrack geçişini paylaşır.
+  - Alt şeritte ortak zaman ve varsa camgöbeği Ground Truth aralıkları görünür. `test_25` yalnızca final sunumu ve doğrulama içindir.
 - **[demo_test25.ipynb](demo_test25.ipynb):**
+  - *Adım 1:* `PROFIL = "v2"` (`src/default.yaml` → `outputs/test_v2/`) veya `PROFIL = "v1"` (`src/v1.yaml` → `outputs/test_v1/`) seçilir; mevcut çıktılar birbirini ezmez.
   - *Adım 2:* Tek bir `test_25` videosunu canlı çalıştırıp GT karşılaştırmalı MP4 üretir.
-  - *Adım 3:* 25 test videosunu değerlendirir. Varsayılan ayarlarla 25 sunum MP4'ünü (`outputs/videos/test_25/`), birebir 6 sütunlu `system_truth.csv` dosyasını, karşılaştırma tablosunu ve 2 PNG grafiği (`outputs/evaluation/`) üretir.
-    - `BASELINE_KIYASLA = True` (varsayılan) ile üç literatür uyarlaması da aynı Ground Truth üzerinde değerlendirilir. Sistemimiz, Isolation Forest ve Basit YOLO + IoU video başına tek YOLO26m + ByteTrack geçişinin ham izlerini paylaşır. MOG2 videoyu bağımsız okur. Yalnızca sistemimizi değerlendirmek için `False` seçin.
-  - *Adım 4:* Kaydedilmiş `outputs/evaluation/` raporlarını ve grafikleri yeniden model koşturmadan **1 saniyede** ekrana basar.
-  - *Adım 5 — Anlık Baseline Kıyaslama Panosu:* Adım 1'den sonra modeli yeniden çalıştırmadan `outputs/evaluation/` altındaki `baseline_comparison.md`, `baseline_table1_common.csv`, `baseline_table2_multiclass.csv` ve `baseline_comparison_chart.png` dosyalarını gösterir. Eksik dosyaları bildirir.
+  - *Adım 3:* 25 test videosunu değerlendirir; 25 sunum MP4'ünü, 6 sütunlu `system_truth.csv` dosyasını, karşılaştırma tablosunu ve PNG grafikleri üretir.
+    - `BASELINE_KIYASLA = True` (varsayılan) ile tek YOLO26m + ByteTrack geçişinde **5 yöntem** (`MOG2`, `Isolation Forest`, `Simple YOLO+IoU`, `Proposed v1`, `Proposed v2`) birlikte değerlendirilir; standart F1/FAR tablolarına ek olarak sunuma özel `anomaly_counts_summary.csv`, `anomaly_counts_per_video.csv` ve GT çizgili yığılı `anomaly_counts_chart.png` kaydedilir.
+  - *Adım 4:* Kaydedilmiş `metrics_report.md`, `comparison_table.csv`, Confusion Matrisi ve grafikleri yeniden model koşturmadan **1 saniyede** ekrana basar.
+  - *Adım 5 — Anlık 5'li Kıyaslama & Anomali Sayım Panosu:* Modeli yeniden çalıştırmadan `anomaly_counts_summary.csv`, `anomaly_counts_chart.png`, `anomaly_counts_per_video.csv`, `baseline_comparison.md`, `baseline_table1_common.csv`, `baseline_table2_multiclass.csv` ve `baseline_comparison_chart.png` dosyalarını gösterir.
 
 > **GitHub Kuralı:** `outputs/`, `data/*/*.mp4` ve `*.pt` dosyaları `.gitignore` ile hariç tutulur. Notebook'ları commit/push etmeden önce **Clear All Outputs** uygulayın.

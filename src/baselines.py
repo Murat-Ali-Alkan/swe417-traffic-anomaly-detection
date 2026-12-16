@@ -299,7 +299,7 @@ def run_simple_yolo_iou_baseline(tracks_df, *, return_details=False) -> list[dic
     return sorted(events, key=lambda event: event["start_sec"])
 
 
-def evaluate_all_baselines(video_path, config_path=None, *, return_details=False):
+def evaluate_all_baselines(video_path, config_path=None, *, return_details=False, alt_config_path=None):
     """Compare one video with a single detector pass and independent MOG2."""
     from pathlib import Path
     from time import perf_counter
@@ -316,18 +316,28 @@ def evaluate_all_baselines(video_path, config_path=None, *, return_details=False
     size = (int(meta["width"]), int(meta["height"]))
     frames = int(meta["frames"])
 
-    def proposed(tracks):
+    def _run_proposed(tracks, cfg_path):
         # Same post-tracking stages as visualizer.run_video_pipeline.
         start = perf_counter()
         fps = estimate_fps(tracks) if not tracks.empty else float(meta["fps"])
         fps = float(fps) if math.isfinite(fps) and fps > 0 else 25.0
-        kin = compute_kinematics(tracks, config_path=config_path, fps=fps, frame_size=size)
-        roi, _ = compute_roi_and_flow(kin, config_path=config_path, frame_size=size)
-        events = detect_all_anomalies(roi, video_id=path.name, config_path=config_path,
+        kin = compute_kinematics(tracks, config_path=cfg_path, fps=fps, frame_size=size)
+        roi, _ = compute_roi_and_flow(kin, config_path=cfg_path, frame_size=size)
+        events = detect_all_anomalies(roi, video_id=path.name, config_path=cfg_path,
                                       video_path=path, frame_size=size, mode="all")
         return dict(video_path=path, video_name=path.name, frame_size=size, fps=fps,
                     duration_sec=float(meta["duration_sec"]), n_frames=frames,
                     roi_df=roi, events=events, elapsed_sec=perf_counter() - start)
+
+    alt_path = Path(alt_config_path) if alt_config_path else None
+    use_alt = bool(alt_path and alt_path.is_file())
+
+    def summarize(tracks):
+        out = {"system": _run_proposed(tracks, config_path)}
+        if use_alt:
+            alt = _run_proposed(tracks, alt_path)
+            out["alt"] = dict(events=alt["events"], elapsed_sec=alt["elapsed_sec"])
+        return out
 
     if return_details:
         from src.detect_track import detect_and_track_video
@@ -340,13 +350,23 @@ def evaluate_all_baselines(video_path, config_path=None, *, return_details=False
             start = perf_counter()
             events = method(tracks, return_details=True)
             runs[name] = dict(events=events, elapsed_sec=perf_counter() - start)
-        system = proposed(tracks)
+        bundle = summarize(tracks)
+        system = bundle["system"]
+        if "alt" in bundle:
+            runs["alt"] = bundle["alt"]
         system["tracks_df"] = tracks
     else:
-        runs = evaluate_track_baselines(path, config_path, summarize=proposed)
-        system = runs.pop("summary")
+        runs = evaluate_track_baselines(path, config_path, summarize=summarize)
+        bundle = runs.pop("summary")
+        system = bundle["system"]
+        if "alt" in bundle:
+            runs["alt"] = bundle["alt"]
         tracking_sec = runs.pop("tracking_sec")
-    for method in (system, runs["b2"], runs["b3"]):
+
+    shared = [system, runs["b2"], runs["b3"]]
+    if "alt" in runs:
+        shared.append(runs["alt"])
+    for method in shared:
         method["elapsed_sec"] += tracking_sec
 
     start = perf_counter()

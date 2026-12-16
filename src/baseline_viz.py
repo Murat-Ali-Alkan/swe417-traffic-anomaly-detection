@@ -204,7 +204,8 @@ def render_baseline_comparison_video(
     output_path=None,
     config_path=None,
     gt_events=None,
-    target_width=1280
+    target_width=1280,
+    system_label=None,
 ):
     """Write a four-way H.264 MP4 and return its path and per-method counts."""
 
@@ -224,6 +225,13 @@ def render_baseline_comparison_video(
         raise ValueError(
             "Use a separate output file and an even width of at least 960."
         )
+
+    label = system_label or (
+        "Proposed System (v1)"
+        if config_path and Path(config_path).stem.lower() == "v1"
+        else "Proposed System (v2)"
+    )
+    names = (*NAMES[:3], label)
 
     system, runs = evaluate_all_baselines(
         path, config_path, return_details=True
@@ -311,7 +319,7 @@ def render_baseline_comparison_video(
                     status = "ALERT" if active else "NORMAL"
 
                     _text(
-                        canvas, NAMES[i],
+                        canvas, names[i],
                         x + 12, y + 18,
                         WHITE, 0.51
                     )
@@ -398,5 +406,5 @@ def render_baseline_comparison_video(
 
     return output, {
         name: len(method["events"])
-        for name, method in zip(NAMES, methods)
+        for name, method in zip(names, methods)
     }

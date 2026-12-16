@@ -54,13 +54,13 @@
 
 ### S9. "İki aracın 2D kutusu yan açıdan üst üste bindiğinde (IoU > 0) bunu gerçek çarpışmadan nasıl ayırıyorsunuz?"
 **Cevap:** 2D kutu örtüşmesi tek başına çarpışma sayılmaz. Gerçek çarpışma için **3 katmanlı doğrulama** gerekir: (1) temas + yaklaşma hızı, (2) hızlı aracın olay sonrasında momentumunun çökmesi veya izinin kaybolması, (3) olay kutusu etrafında lokal **Farnebäck Optical Flow + Sobel kenar enerjisi** sıçraması (veya kutu şekil bozulması OSD). Yan şeritten geçip giden araçlarda momentum çöküşü ve akış kaosu olmadığı için elenir.  
-**Kod kanıtı:** [`anomalies.py#L388`](../src/anomalies.py#L388) · [`local_dip.py#L137`](../src/local_dip.py#L137)
+**Kod kanıtı:** [`anomalies.py#L390`](../src/anomalies.py#L390) · [`local_dip.py#L137`](../src/local_dip.py#L137)
 
 ---
 
 ### S10. "`near_miss` ile `collision` arasındaki sınırı nasıl çiziyorsunuz?"
 **Cevap:** `near_miss`'te iki hareketli araç kısa sürede kesişecek bir rotaya girer (`TTC <= 1.05s`, `CPA <= 0.25 bl`) ve en az biri kaçınma freni/savrulması yapar ama fiziksel darbe (lokal Optical Flow + Sobel patlaması) oluşmaz. Eğer aynı zaman ve araçlarda `collision` doğrulandıysa, NMS aşaması `near_miss`'i otomatik bastırır ve olayı tek bir `collision` olarak raporlar.  
-**Kod kanıtı:** [`anomalies.py#L206`](../src/anomalies.py#L206) · [`anomalies.py#L300`](../src/anomalies.py#L300)
+**Kod kanıtı:** [`anomalies.py#L206`](../src/anomalies.py#L206) · [`anomalies.py#L302`](../src/anomalies.py#L302)
 
 ---
 
@@ -90,7 +90,7 @@
 
 ### S15. "Videoda yazan `score=0.84` / `0.94` puanları nereden geliyor? Yapay zeka olasılığı mı?"
 **Cevap:** Hayır, bu bir sinir ağı olasılığı değil; **kural tabanlı şiddet/güven puanıdır (0–1)**. Sistem önce katı fizik + DIP kurallarıyla olayın varlığına karar verir, ardından olayın eşikleri ne kadar güçlü aştığını ağırlıklı toplamla özetler: `wrong_way` için açı×akış tutarlılığı×süre; `sudden_decel` için `%55` ivme + `%45` hız kaybı; `near_miss` için `%35` TTC + `%30` CPA + `%35` kaçınma freni; `collision` için taban puan + lokal Farnebäck/Sobel darbe şiddeti (+ IoU).  
-**Kod kanıtı:** [`anomalies.py#L91`](../src/anomalies.py#L91) · [`#L162`](../src/anomalies.py#L162) · [`#L413`](../src/anomalies.py#L413) · [`#L419`](../src/anomalies.py#L419) · [`#L427`](../src/anomalies.py#L427) · [`#L434`](../src/anomalies.py#L434)
+**Kod kanıtı:** [`anomalies.py#L91`](../src/anomalies.py#L91) · [`#L162`](../src/anomalies.py#L162) · [`#L415`](../src/anomalies.py#L415) · [`#L421`](../src/anomalies.py#L421) · [`#L429`](../src/anomalies.py#L429) · [`#L436`](../src/anomalies.py#L436)
 
 ---
 
@@ -103,4 +103,4 @@
 - **Isolation Forest** — [Liu, Ting ve Zhou (2008), Isolation Forest](https://doi.org/10.1109/ICDM.2008.17) yöntemini her videoda dört ham iz özelliğiyle etiketsiz olarak eğitiyoruz. Model araç başına karar verdiği için tüm iz süresini olay aralığı olarak kullanıyoruz. Bu geniş aralık gerçek olayla örtüşme olasılığını artırarak zaman eşleşmeli F1 skoruna avantaj sağlayabilir.
 - **Basit YOLO + IoU** — [Ijjina ve arkadaşları (2019), Computer Vision-based Accident Detection in Traffic Surveillance](https://doi.org/10.1109/ICCCNT45670.2019.8944469) çalışmasından esinlenerek dört sınıflı kuralları projemiz için oluşturduk. Görüntüde kutular fiziksel temas olmadan da örtüşebilir. Tek karelik gürültünün karşılaştırmayı etkilemesini azaltmak için ters yönde en az 2 px hareket ve sınıfa göre 3 kare veya 0,2 sn kalıcılık arıyoruz ve ani yavaşlamada ilk düşüşten sonra hızın düşük kalmasını kontrol ediyoruz. Sabit piksel mesafesi perspektife duyarlıdır ve tek genel yön çok yönlü kavşakları temsil etmekte zorlanabilir.
 
-**Kod kanıtı:** [2×2 karşılaştırma](../src/baseline_viz.py#L202) · [MOG2](../src/baselines.py#L53) · [Isolation Forest](../src/baselines.py#L130) · [Basit YOLO + IoU](../src/baselines.py#L201) · [Ortak takip](../src/eval.py#L344) · [Tablo 1](../src/eval.py#L383) · [Tablo 2](../src/eval.py#L159) · [Zaman eşleşmesi notu](../src/eval.py#L447)
+**Kod kanıtı:** [2×2 karşılaştırma](../src/baseline_viz.py#L202) · [MOG2](../src/baselines.py#L53) · [Isolation Forest](../src/baselines.py#L130) · [Basit YOLO + IoU](../src/baselines.py#L201) · [Ortak takip](../src/eval.py#L349) · [Tablo 1](../src/eval.py#L390) · [Sayım grafiği](../src/eval.py#L402) · [Tablo 2](../src/eval.py#L159) · [Zaman eşleşmesi notu](../src/eval.py#L529)
