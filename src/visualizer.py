@@ -15,6 +15,17 @@ EVENT_PRIORITY = {"collision": 4, "near_miss": 3, "wrong_way": 2, "sudden_decel"
 SHORT_CLASS = {"car": "car", "motorcycle": "moto", "truck": "truck", "bus": "bus"}
 
 
+def _event_display_window(ev):
+    """Olayın videoda çok erken görünmemesi için daraltılmış görselleştirme aralığını döner."""
+    et = ev["event_type"]
+    s, p, e = float(ev["start_sec"]), float(ev["peak_sec"]), float(ev["end_sec"])
+    if et == "collision":
+        return max(s, p - 0.25), min(max(e, p + 0.80), p + 1.50)
+    if et == "near_miss":
+        return max(s, p - 0.35), min(max(e, p + 0.60), p + 1.00)
+    return s, e + 0.10
+
+
 def find_project_root(start=None):
     base = Path(start).resolve() if start is not None else Path.cwd().resolve()
     for cand in (base, *base.parents, Path(__file__).resolve().parent.parent):
@@ -139,7 +150,7 @@ def render_annotated_video(
         for f_idx, t_sec, _dt, bgr in iter_clean_frames(vp, prep["duplicate_diff_thresh"], prep["diff_resize_width"]):
             canvas = cv2.resize(bgr, (out_w, out_h), interpolation=cv2.INTER_AREA)
             curr_gray = cv2.cvtColor(canvas, cv2.COLOR_BGR2GRAY) if show_flow_pip else None
-            active = [e for e in events if (e["start_sec"] - 0.15) <= t_sec <= (e["end_sec"] + 0.15)]
+            active = [e for e in events if (w := _event_display_window(e))[0] <= t_sec <= w[1]]
 
             tid_evs = {}
             for ev in sorted(active, key=lambda e: EVENT_PRIORITY[e["event_type"]], reverse=True):
@@ -153,14 +164,14 @@ def render_annotated_video(
                 if ev["event_type"] in ("collision", "near_miss"):
                     if pip_ev is None or EVENT_PRIORITY[ev["event_type"]] > EVENT_PRIORITY[pip_ev["event_type"]]:
                         pip_ev = ev
-                    if ev["details"].get("source") != "blind_dip" and abs(t_sec - ev["peak_sec"]) > 0.40:
+                    if ev["details"].get("source") != "blind_dip" and not (-0.25 <= (t_sec - ev["peak_sec"]) <= 0.60):
                         continue
                     col = EVENT_COLORS[ev["event_type"]]
                     bx1, by1, bx2, by2 = [int(round(v * s)) for v, s in zip(ev["bbox"], (sx, sy, sx, sy))]
                     cv2.rectangle(canvas, (bx1 - 8, by1 - 8), (bx2 + 8, by2 + 8), col, 3 if ev["event_type"] == "collision" else 2, cv2.LINE_AA)
                     tag = " [DIP IMPACT]" if ev["details"].get("source") == "blind_dip" else ""
                     fg = (15, 15, 15) if ev["event_type"] == "near_miss" else (255, 255, 255)
-                    _draw_pill(canvas, bx1 - 8, by2 + 28, f"{ev['event_type'].upper()}{tag}  score={ev['score']:.2f}", col, fg, 0.50, 2)
+                    _draw_pill(canvas, bx1 - 8, by2 + 28, f"{ev['event_type'].upper()}{tag}", col, fg, 0.50, 2)
 
             # 2) Araç kutuları, yörünge izi, yön oku ve hız/ivme telemetrisi
             grp = frame_groups.get(int(f_idx))
@@ -186,7 +197,7 @@ def render_annotated_video(
                             cv2.rectangle(canvas, (x1 - 4, y1 - 4), (x2 + 4, y2 + 4), EVENT_COLORS[elist[1]["event_type"]], 2, cv2.LINE_AA)
                         cy = _draw_pill(canvas, x1, y1 - 4, f"#{tid} {cls_s} | v:{spd:.1f} a:{acc:+.1f}", (0, 95, 235) if acc <= -1.2 else (25, 30, 36), scale=0.44) if show_telemetry else (y1 - 4)
                         for ev in reversed(elist):
-                            cy = _draw_pill(canvas, x1, cy, f"{ev['event_type'].upper()} ({ev['score']:.2f})", EVENT_COLORS[ev["event_type"]], (15, 15, 15) if ev["event_type"] == "near_miss" else (255, 255, 255), 0.46, 2)
+                            cy = _draw_pill(canvas, x1, cy, ev["event_type"].upper(), EVENT_COLORS[ev["event_type"]], (15, 15, 15) if ev["event_type"] == "near_miss" else (255, 255, 255), 0.46, 2)
                     elif show_normal:
                         if parked:
                             cv2.rectangle(canvas, (x1, y1), (x2, y2), (135, 135, 135), 1)
@@ -222,7 +233,7 @@ def render_annotated_video(
                 top_ev = max(active, key=lambda e: (EVENT_PRIORITY[e["event_type"]], e["score"]))
                 hud_bg = EVENT_COLORS[top_ev["event_type"]]
                 hud_fg = (15, 15, 15) if top_ev["event_type"] == "near_miss" else (255, 255, 255)
-                top_txt = f"ALERT | {vp.name} | t={t_sec:5.2f}s | " + " + ".join(f"{e['event_type'].upper()} (IDs={e['track_ids']}, s={e['score']:.2f})" for e in active)
+                top_txt = f"ALERT | {vp.name} | t={t_sec:5.2f}s | " + " + ".join(f"{e['event_type'].upper()} (IDs={e['track_ids']})" for e in active)
             else:
                 hud_bg, hud_fg, top_txt = (24, 28, 34), (255, 255, 255), f"STATUS: NORMAL | {vp.name} | f={f_idx} | t={t_sec:5.2f}s | Olay: {len(events)}"
 
@@ -240,8 +251,9 @@ def render_annotated_video(
             cv2.rectangle(hud, (0, b1), (out_w, b2), (40, 44, 50), -1)
             cv2.rectangle(hud, (0, b1), (px, b2), (110, 125, 140), -1)
             for ev in events:
-                ex1 = int(np.clip(ev["start_sec"] / dur, 0.0, 1.0) * out_w)
-                cv2.rectangle(hud, (ex1, b1), (min(out_w, max(ex1 + 6, int(np.clip(ev["end_sec"] / dur, 0.0, 1.0) * out_w))), b2), EVENT_COLORS[ev["event_type"]], -1)
+                ds, de = _event_display_window(ev)
+                ex1 = int(np.clip(ds / dur, 0.0, 1.0) * out_w)
+                cv2.rectangle(hud, (ex1, b1), (min(out_w, max(ex1 + 6, int(np.clip(de / dur, 0.0, 1.0) * out_w))), b2), EVENT_COLORS[ev["event_type"]], -1)
             cv2.circle(hud, (px, (b1 + b2) // 2), 4, (255, 255, 255), -1)
 
             writer.write(np.vstack([hud, canvas]))
